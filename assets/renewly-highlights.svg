@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <linearGradient id="bgUserRen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d111a"/>
+      <stop offset="100%" stop-color="#131a27"/>
+    </linearGradient>
+    <linearGradient id="badgeTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="880" height="340" rx="18" fill="url(#bgUserRen)" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="28" width="38" height="38" rx="11" fill="url(#badgeTeal)"/>
+  <path d="M59 47a8 8 0 1 1-8-8c2.2 0 4.3.9 5.9 2.4L59 43.5M59 39v4.5h-4.5" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="82" y="45" fill="#f8fafc" font-size="16" font-weight="700">Renewly · 让每一笔自动续费都在掌控之中</text>
+  <text x="82" y="63" fill="#94a3b8" font-size="12">不注册账号 · 不传云端 · 零广告打扰的安静订阅管家</text>
+
+  <!-- Card 1 -->
+  <rect x="32" y="90" width="398" height="106" rx="14" fill="rgba(20,184,166,0.06)" stroke="rgba(45,212,191,0.32)"/>
+  <rect x="50" y="108" width="54" height="22" rx="11" fill="rgba(20,184,166,0.20)"/>
+  <text x="77" y="123" fill="#5eead4" font-size="11.5" font-weight="700" text-anchor="middle">看得清</text>
+  <text x="116" y="124" fill="#f1f5f9" font-size="14.5" font-weight="700">开销总览 + 账单日历</text>
+  <text x="50" y="152" fill="#cbd5e1" font-size="12.5">自动折算每月固定花费、年度预计总额与未来 30 天待扣款</text>
+  <text x="50" y="174" fill="#94a3b8" font-size="12">分类占比图 + 日历视图，哪天扣哪笔、花了多少钱一目了然</text>
+
+  <!-- Card 2 -->
+  <rect x="450" y="90" width="398" height="106" rx="14" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.32)"/>
+  <rect x="468" y="108" width="54" height="22" rx="11" fill="rgba(56,189,248,0.20)"/>
+  <text x="495" y="123" fill="#7dd3fc" font-size="11.5" font-weight="700" text-anchor="middle">提醒早</text>
+  <text x="534" y="124" fill="#f1f5f9" font-size="14.5" font-weight="700">到期提醒 + 桌面小组件</text>
+  <text x="468" y="152" fill="#cbd5e1" font-size="12.5">扣费前 1~3 天按你习惯的时段提前通知，留足反悔与取消时间</text>
+  <text x="468" y="174" fill="#94a3b8" font-size="12">放桌面不用打开 App 也能每天自动刷新倒计时，省心不遗漏</text>
+
+  <!-- Card 3 -->
+  <rect x="32" y="212" width="398" height="106" rx="14" fill="rgba(250,204,21,0.05)" stroke="rgba(250,204,21,0.30)"/>
+  <rect x="50" y="230" width="54" height="22" rx="11" fill="rgba(250,204,21,0.20)"/>
+  <text x="77" y="245" fill="#fde047" font-size="11.5" font-weight="700" text-anchor="middle">管得住</text>
+  <text x="116" y="246" fill="#f1f5f9" font-size="14.5" font-weight="700">扣费渠道 + 一键直达退订</text>
+  <text x="50" y="274" fill="#cbd5e1" font-size="12.5">清晰标记微信、支付宝、Apple ID 等扣款渠道与退订官网链接</text>
+  <text x="50" y="296" fill="#94a3b8" font-size="12">决定停用时点一下直接跳转取消页，不再满世界翻退订入口</text>
+
+  <!-- Card 4 -->
+  <rect x="450" y="212" width="398" height="106" rx="14" fill="rgba(167,139,250,0.06)" stroke="rgba(167,139,250,0.32)"/>
+  <rect x="468" y="230" width="54" height="22" rx="11" fill="rgba(167,139,250,0.20)"/>
+  <text x="495" y="245" fill="#d8b4fe" font-size="11.5" font-weight="700" text-anchor="middle">更安心</text>
+  <text x="534" y="246" fill="#f1f5f9" font-size="14.5" font-weight="700">纯本地隐私 + 随时带走数据</text>
+  <text x="468" y="274" fill="#cbd5e1" font-size="12.5">免登录不联网，支持面容/指纹上锁与切后台自动模糊防偷看</text>
+  <text x="468" y="296" fill="#94a3b8" font-size="12">随时导出完整备份或 Excel / Numbers 表格，换机轻松迁移</text>
+</svg>

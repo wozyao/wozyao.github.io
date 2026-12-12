@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Renewly · 订阅与周期账单管家</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --muted: #636366;
+      --accent: #0d9488;
+      --border: rgba(0, 0, 0, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1c1c1e;
+        --text: #f2f2f7;
+        --muted: #98989d;
+        --accent: #2dd4bf;
+        --border: rgba(255, 255, 255, 0.12);
+      }
+    }
+    body {
+      margin: 0;
+      padding: 48px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      line-height: 1.6;
+    }
+    main { max-width: 640px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    p { margin: 0 0 24px; color: var(--muted); }
+    .links { display: grid; gap: 12px; }
+    a.item {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-weight: 600;
+    }
+    a.item span {
+      display: block;
+      font-weight: 400;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Renewly</h1>
+    <p>订阅与周期账单管家 · Subscription &amp; Recurring Bill Manager</p>
+    <div class="links">
+      <a class="item" href="./privacy.html">隐私政策 / Privacy Policy<span>了解 Renewly 的纯本地数据隐私保护承诺</span></a>
+      <a class="item" href="./terms.html">用户协议 / Terms of Service<span>服务范围与使用条款说明</span></a>
+      <a class="item" href="./support.html">技术支持 / Support<span>常见问题与联系作者（wozyao@gmail.com）</span></a>
+    </div>
+  </main>
+</body>
+</html>

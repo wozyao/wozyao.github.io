@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Renewly 技术支持 / Support</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --muted: #636366;
+      --accent: #0d9488;
+      --border: rgba(0, 0, 0, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1c1c1e;
+        --text: #f2f2f7;
+        --muted: #98989d;
+        --accent: #2dd4bf;
+        --border: rgba(255, 255, 255, 0.12);
+      }
+    }
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      color: var(--accent);
+    }
+    p {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+    a {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Renewly 技术支持 / Support</h1>
+    <div class="meta">订阅与周期账单管家 · Subscription &amp; Recurring Bill Manager</div>
+
+    <section class="card">
+      <h2>联系我们 / Contact Us</h2>
+      <p>如果您在使用 Renewly 过程中遇到任何问题、发现 Bug 或有功能建议，欢迎发送邮件至：<a href="mailto:wozyao@gmail.com">wozyao@gmail.com</a></p>
+      <p>Have a question, bug report, or feature request? Email us at <a href="mailto:wozyao@gmail.com">wozyao@gmail.com</a> and we will respond as soon as possible.</p>
+    </section>
+
+    <section class="card">
+      <h2>常见问题 / FAQ</h2>
+      <p><strong>Q: 没收到到期提醒通知怎么办？</strong><br />请前往 iPhone「设置 → 通知 → Renewly」确认已开启允许通知，并在 Renewly「我的 → 设置」中点击「重新同步全部到期提醒」。</p>
+      <p><strong>Q: 换手机时如何迁移账单数据？</strong><br />在旧设备的「我的 → 设置 → 数据备份与迁移」中导出 JSON 备份文件，通过隔空投送（AirDrop）或文件 App 传到新设备后点击「导入 JSON 备份恢复」即可。</p>
+      <p><strong>Q: 隐私政策与用户协议在哪里查看？</strong><br />请访问 <a href="./privacy.html">Renewly 隐私政策 / Privacy Policy</a> 与 <a href="./terms.html">Renewly 用户协议 / Terms of Service</a>。</p>
+    </section>
+  </main>
+</body>
+</html>

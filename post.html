@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>随笔阅读 · 45°躺平</title>
+  <meta name="description" content="45°躺平 — 随笔与技术札记" />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/jpeg" href="./assets/avatar.jpg" />
+  <link rel="apple-touch-icon" href="./assets/avatar.jpg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部实时阅读进度条 -->
+  <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
+
+  <!-- 背景点阵网格与环境微光 -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+  <canvas class="stardust-canvas" id="stardustCanvas" aria-hidden="true"></canvas>
+
+  <!-- 顶部悬浮毛玻璃导航 -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a class="brand" href="./index.html#notes">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <img class="brand-avatar" src="./assets/avatar.jpg" alt="45°躺平 头像" width="26" height="26" />
+        <span class="brand-name">返回首页</span>
+      </a>
+
+      <div class="nav-actions">
+        <button class="cmd-trigger" id="sharePostBtn" type="button" aria-label="复制文章链接">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>分享链接</span>
+        </button>
+
+        <button class="cmd-trigger" id="openCmdBtn" type="button" aria-label="打开快捷命令面板">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>搜索</span>
+          <kbd>⌘K</kbd>
+        </button>
+
+        <button class="icon-btn" id="themeToggleBtn" type="button" aria-label="切换深浅色主题" title="切换深浅色">
+          <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container post-layout">
+    <!-- 左侧/主列：沉浸式长文主体 -->
+    <article class="bento-card post-article" id="postArticle">
+      <header class="post-header">
+        <div class="post-meta-row">
+          <span class="note-tag" id="postTag">随笔</span>
+          <span class="post-meta-item" id="postDate"></span>
+          <span class="post-meta-sep">·</span>
+          <span class="post-meta-item" id="postStats"></span>
+        </div>
+        <h1 class="post-title" id="postTitle">加载中...</h1>
+        <p class="post-lead" id="postExcerpt"></p>
+      </header>
+
+      <!-- 移动端内嵌目录 -->
+      <nav class="post-toc-mobile" id="postTocMobile" aria-label="文章目录" hidden></nav>
+
+      <!-- 正文渲染区 -->
+      <div class="post-prose" id="postContent"></div>
+
+      <!-- 文末上一篇 / 下一篇导航 -->
+      <nav class="post-nav" id="postNav" aria-label="上下篇切换"></nav>
+    </article>
+
+    <!-- 右侧桌面端吸顶章节目录 -->
+    <aside class="post-sidebar" id="postSidebar" hidden>
+      <div class="bento-card toc-card">
+        <div class="card-kicker">ON THIS PAGE</div>
+        <div class="toc-title">章节目录</div>
+        <nav id="postTocDesktop" aria-label="桌面端章节目录"></nav>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© 2026 45°躺平</span>
+      <span class="footer-sep">·</span>
+      <span>Just be yourself</span>
+      <span class="footer-sep">·</span>
+      <a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+        鄂ICP备待更新
+      </a>
+    </div>
+  </footer>
+
+  <!-- ⌘K 命令面板弹窗 -->
+  <div class="modal-backdrop" id="cmdBackdrop" hidden>
+    <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="快捷命令面板">
+      <div class="cmd-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="cmdInput" placeholder="输入命令或搜索其他文章..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <ul class="cmd-results" id="cmdResults" role="listbox"></ul>
+      <div class="cmd-footer">
+        <span>↑↓ 选择</span>
+        <span>↵ 执行</span>
+        <span>ESC 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./posts.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

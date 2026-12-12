@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" width="880" height="400" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d111a"/>
+      <stop offset="100%" stop-color="#131926"/>
+    </linearGradient>
+    <linearGradient id="v2Accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
+    </marker>
+  </defs>
+
+  <rect width="880" height="400" rx="18" fill="url(#bgGrad)" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+
+  <!-- Left Panel: V1 -->
+  <rect x="24" y="24" width="404" height="352" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(248,113,113,0.28)" stroke-width="1.2"/>
+  <rect x="42" y="42" width="76" height="24" rx="12" fill="rgba(248,113,113,0.16)"/>
+  <text x="80" y="58" fill="#fca5a5" font-size="12" font-weight="700" text-anchor="middle">ArkTS V1</text>
+  <text x="130" y="59" fill="#e2e8f0" font-size="15" font-weight="600">组件级 Proxy 浅层代理</text>
+
+  <!-- V1 Parent Component -->
+  <rect x="46" y="84" width="360" height="74" rx="10" fill="#182030" stroke="rgba(255,255,255,0.12)"/>
+  <text x="62" y="108" fill="#fbbf24" font-size="12.5" font-family="ui-monospace, Menlo, monospace">@Component Parent</text>
+  <text x="62" y="130" fill="#cbd5e1" font-size="12.5" font-family="ui-monospace, Menlo, monospace">@State order: Order  ──▶ ES6 Proxy 包装顶层对象</text>
+  <text x="62" y="148" fill="#94a3b8" font-size="11.5">仅拦截第 1 层属性读写（order.id ✓）</text>
+
+  <!-- Arrow Down to Nested Object -->
+  <line x1="226" y1="158" x2="226" y2="188" stroke="#f87171" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowRed)"/>
+  <text x="238" y="177" fill="#fca5a5" font-size="11.5">深层属性变更：order.address.city = '武汉'</text>
+
+  <!-- Nested un-tracked box -->
+  <rect x="46" y="194" width="360" height="66" rx="10" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.35)" stroke-dasharray="5 3"/>
+  <text x="62" y="218" fill="#fca5a5" font-size="13" font-weight="600">✗ 顶层 Proxy 无法感知二层属性修改</text>
+  <text x="62" y="241" fill="#94a3b8" font-size="12">直接写 Text(this.order.address.city) 不会触发 UI 刷新</text>
+
+  <!-- Workaround box -->
+  <line x1="226" y1="260" x2="226" y2="286" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#arrowAmber)"/>
+  <rect x="46" y="292" width="360" height="66" rx="10" fill="#182030" stroke="rgba(251,191,36,0.35)"/>
+  <text x="62" y="316" fill="#fde68a" font-size="12.5" font-weight="600">被迫妥协：拆分子组件 + @Observed + @ObjectLink</text>
+  <text x="62" y="339" fill="#94a3b8" font-size="11.5">嵌套 N 层就得拆分 N 层自定义组件，组件树被迫膨胀</text>
+
+  <!-- Right Panel: V2 -->
+  <rect x="452" y="24" width="404" height="352" rx="14" fill="rgba(20,184,166,0.04)" stroke="rgba(45,212,191,0.35)" stroke-width="1.2"/>
+  <rect x="470" y="42" width="76" height="24" rx="12" fill="rgba(20,184,166,0.2)"/>
+  <text x="508" y="58" fill="#5eead4" font-size="12" font-weight="700" text-anchor="middle">ArkTS V2</text>
+  <text x="558" y="59" fill="#e2e8f0" font-size="15" font-weight="600">数据原生 · 属性级精准追踪</text>
+
+  <!-- V2 Native Data Model -->
+  <rect x="474" y="84" width="360" height="92" rx="10" fill="#16222f" stroke="rgba(45,212,191,0.4)"/>
+  <text x="490" y="108" fill="#2dd4bf" font-size="12.5" font-family="ui-monospace, Menlo, monospace">@ObservedV2 class Address</text>
+  <text x="490" y="130" fill="#f8fafc" font-size="12.5" font-family="ui-monospace, Menlo, monospace">  @Trace city: string = '深圳'  ◀── 独立依赖收集槽</text>
+  <text x="490" y="152" fill="#64748b" font-size="12" font-family="ui-monospace, Menlo, monospace">  zipCode: string = '518000'    (未标记，零追踪开销)</text>
+
+  <!-- Direct arrow to exact UI node -->
+  <line x1="654" y1="176" x2="654" y2="216" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrowTeal)"/>
+  <text x="666" y="200" fill="#5eead4" font-size="11.5">数据本身可观察，跨任意层级直连属性</text>
+
+  <!-- V2 Component UI Nodes -->
+  <rect x="474" y="222" width="360" height="136" rx="10" fill="#182030" stroke="rgba(255,255,255,0.12)"/>
+  <text x="490" y="246" fill="#38bdf8" font-size="12.5" font-family="ui-monospace, Menlo, monospace">@ComponentV2 OrderCard</text>
+
+  <!-- Node 1: Refreshed -->
+  <rect x="490" y="260" width="328" height="38" rx="8" fill="rgba(20,184,166,0.16)" stroke="#14b8a6"/>
+  <text x="504" y="284" fill="#ecfeff" font-size="12" font-family="ui-monospace, Menlo, monospace">Text(this.order.address.city)</text>
+  <text x="804" y="284" fill="#2dd4bf" font-size="11.5" font-weight="700" text-anchor="end">✓ 精准最小化刷新</text>
+
+  <!-- Node 2: Skipped -->
+  <rect x="490" y="306" width="328" height="36" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
+  <text x="504" y="329" fill="#64748b" font-size="12" font-family="ui-monospace, Menlo, monospace">Text(this.order.title)</text>
+  <text x="804" y="329" fill="#94a3b8" font-size="11.5" text-anchor="end">跳过重绘（零冗余）</text>
+</svg>

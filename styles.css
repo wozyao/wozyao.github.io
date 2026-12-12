@@ -1810,6 +1810,68 @@ html[data-theme="light"] .terminal-bar {
   margin: 28px 0;
 }
 
+/* 文章插图与架构图 */
+.prose-figure {
+  margin: 24px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.prose-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+.prose-figure figcaption {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* 文章对比表格 */
+.prose-table-wrap {
+  margin: 22px 0;
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(128, 128, 128, 0.04);
+}
+
+.prose-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.prose-table th,
+.prose-table td {
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.prose-table th {
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(128, 128, 128, 0.08);
+  white-space: nowrap;
+}
+
+.prose-table td {
+  color: var(--text-secondary);
+}
+
+.prose-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
 .inline-code {
   font-family: var(--font-mono);
   font-size: 0.88em;

@@ -12,6 +12,133 @@
 (() => {
   window.SITE_NOTES = [
     {
+      id: "arkts-v1-vs-v2",
+      title: "深度解析 ArkTS 状态管理 V1 与 V2：从组件代理到属性级精准响应",
+      tag: "HarmonyOS",
+      date: "2026-12-13",
+      excerpt: "从底层 Proxy 浅层包装到 @ObservedV2 属性级原生追踪，拆解鸿蒙 ArkTS 状态管理 V1 与 V2 的观测粒度、单向数据流演进与工程迁移边界。",
+      content: `
+> 在 HarmonyOS 应用开发中，ArkTS 状态管理从 **V1** 演进到 **V2** 绝非装饰器的简单更名，而是一次底层响应式内核的代际重构：它把观测能力从**“依附于组件的浅层 Proxy 代理”**彻底升级为**“内聚于数据模型的属性级精准追踪”**。
+
+## 一、观测内核：从组件浅层代理到数据原生追踪
+
+理解两代状态管理的核心分野，首先要看**“谁在观测数据”**以及**“观测的最小粒度是什么”**。
+
+在 **V1** 体系中，\`@State\`、\`@Prop\` 等装饰器本质上是在**组件层面**为变量包了一层基于 ES6 \`Proxy\` 的观察外壳（\`ObservedPropertyObject\`）。这种代理只能拦截对象**第一层属性**的读写。一旦业务模型存在多层嵌套（如 \`order.address.city\`），直接修改深层属性无法被顶层代理感知，UI 也就不会刷新。为了绕过这一限制，开发者被迫引入 \`@Observed\` 与 \`@ObjectLink\`，将每一个嵌套层级硬拆成独立的自定义子组件——**数据结构的复杂度被迫泄漏成了 UI 组件树的膨胀**。
+
+而在 **V2** 体系中，\`@ObservedV2\` 与 \`@Trace\` 将可观测能力下沉到了**数据对象本身**。框架在编译期将 \`@Trace\` 修饰的字段改写为带独立依赖收集槽的 Getter/Setter，采用严格的**属性白名单机制**：
+
+- **穿透任意嵌套层级**：无论对象嵌套多深，只要目标属性标记了 \`@Trace\`，在单个组件内直接读写 \`this.order.address.city\` 即可精准触发绑定该属性的最小 UI 节点重绘；
+- **零冗余追踪开销**：未标记 \`@Trace\` 的纯逻辑字段（如内部缓存 ID、埋点元数据）完全不产生代理与依赖收集损耗。
+
+![图 1：ArkTS V1 组件级浅层代理 vs V2 属性级精准追踪](./assets/arkts-v1-v2-observation.svg)
+
+以最典型的“修改嵌套地址”场景对比两代代码：
+
+\`\`\`typescript
+// ❌ V1：修改二层属性被迫拆分子组件 + @Observed + @ObjectLink
+@Observed class AddressV1 { city: string = '深圳'; }
+@Observed class OrderV1 { address: AddressV1 = new AddressV1(); }
+
+@Component struct AddressViewV1 {
+  @ObjectLink addr: AddressV1; // 必须拆出子组件才能感知 addr.city 变更
+  build() { Text(this.addr.city) }
+}
+
+// ✅ V2：数据原生可观测，无需拆分组件即可跨层级精准刷新
+@ObservedV2 class AddressV2 { @Trace city: string = '深圳'; }
+@ObservedV2 class OrderV2 { @Trace address: AddressV2 = new AddressV2(); }
+
+@ComponentV2 struct OrderCardV2 {
+  @Local order: OrderV2 = new OrderV2();
+  build() {
+    Column() {
+      Text(this.order.address.city) // 仅该 Text 节点在 city 变化时精准重绘
+      Button('迁往武汉').onClick(() => { this.order.address.city = '武汉'; })
+    }
+  }
+}
+\`\`\`
+
+## 二、数据流重构：告别深拷贝与隐式双向耦合
+
+除了深层观测受限，V1 在组件通信上的另一大工程痛点是**数据流向不透明与拷贝开销**：\`@Prop\` 在早期传递复杂对象时伴随深拷贝损耗；而 \`@Link\` 允许子组件隐式篡改父组件状态，一旦组件层级超过三层，排查“状态究竟被谁改了”就会变得异常棘手。
+
+V2 围绕 \`@ComponentV2\` 重新设计了一套高度正交的**单向数据流（Props Down, Events Up）**原语：
+
+![图 2：V1 多装饰器隐式耦合 vs V2 单向数据流闭环](./assets/arkts-v1-v2-dataflow.svg)
+
+| 核心维度 | 状态管理 V1 (\`@Component\`) | 状态管理 V2 (\`@ComponentV2\`) |
+| --- | --- | --- |
+| 底层机制与粒度 | 组件级 Proxy 代理，仅感知第一层属性 | 数据原生 Getter/Setter，\`@Trace\` 属性级精准追踪 |
+| 组件私有状态 | \`@State\`（外部构造传参可覆盖初值，边界模糊） | \`@Local\`（严格内部初始化，禁止外部注入篡改） |
+| 父子组件通信 | \`@Prop\`（拷贝开销）/ \`@Link\`（隐式双向同步） | \`@Param\`（引用直传、默认只读）+ \`@Event\`（显式回调） |
+| 跨层级与全局 | \`@Provide\` / \`@Consume\`、\`AppStorage\` | \`@Provider\` / \`@Consumer\`、\`AppStorageV2\` / \`PersistenceV2\` |
+| 衍生与状态监听 | 无原生计算缓存；\`@Watch('fn')\` 字符串绑定且无旧值 | \`@Computed\`（脏值缓存）；\`@Monitor\`（深层路径 + 前后值） |
+| 高性能列表渲染 | \`LazyForEach\`（需手写 \`IDataSource\` 样板代码） | \`Repeat\`（原生数组驱动、模板级节点复用） |
+
+同时，V2 补齐了现代响应式框架最关键的两块拼图——**\`@Computed\` 计算缓存**与 **\`@Monitor\` 深度监听**。下面是一段浓缩了 V2 核心工程范式的购物车片段：
+
+\`\`\`typescript
+@ObservedV2
+class CartItem {
+  @Trace count: number = 1;
+  readonly price: number = 99; // 非响应式常量，不加 @Trace 零开销
+}
+
+@ComponentV2
+struct CounterRow {
+  @Param @Require item: CartItem;          // 外部只读引用输入（零深拷贝）
+  @Event onAdd: () => void = () => {};     // 显式事件输出（若需语法糖也可配 !! 双向绑定）
+
+  build() {
+    Row({ space: 12 }) {
+      Text(\`数量：\${this.item.count}\`)
+      Button('+1').onClick(() => this.onAdd())
+    }
+  }
+}
+
+@Entry
+@ComponentV2
+struct CartPage {
+  @Local item: CartItem = new CartItem();
+
+  // 1. 计算属性：依赖未变时多次读取直接命中缓存，避免 build() 重复求值
+  @Computed
+  get totalPrice(): number {
+    return this.item.count * this.item.price;
+  }
+
+  // 2. 深度状态监听：支持属性路径，且能通过 IMonitor 同时拿到 before 与 now
+  @Monitor('item.count')
+  onCountChanged(monitor: IMonitor) {
+    const change = monitor.value('item.count');
+    console.info(\`数量变更：\${change?.before} -> \${change?.now}\`);
+  }
+
+  build() {
+    Column({ space: 16 }) {
+      Text(\`应付总额：¥\${this.totalPrice}\`)
+      CounterRow({
+        item: this.item,
+        onAdd: () => { this.item.count += 1; } // 状态变更收口回唯一数据源
+      })
+    }
+  }
+}
+\`\`\`
+
+## 三、工程选型与迁移边界
+
+在实际鸿蒙项目落地与存量演进时，还需要守住三条工程边界：
+
+- **严禁同组件混用**：同一个自定义组件内不能混写 V1（如 \`@State\`）与 V2（如 \`@Local\`）装饰器；对于网络层返回的纯 JSON 对象或第三方 SDK 实例，可调用 \`UIUtils.makeObserved(rawObj)\` 动态赋予 V2 深层可观测能力。
+- **序列化与持久化细节**：\`@ObservedV2\` 会在编译后向被 \`@Trace\` 修饰的属性底层注入内部前缀，直接 \`JSON.stringify\` 可能附带框架字段；本地持久化应优先使用官方配套的 \`PersistenceV2\`，网络请求入参建议通过显式 DTO 转换。
+- **演进策略**：**全新 HarmonyOS 项目建议 100% 直接采用 V2（\`@ComponentV2\` + \`Repeat\`）**，无论是心智负担还是长列表帧率都显著优于 V1；存量大型 V1 项目无需推倒重来，可按独立路由页或高刷列表模块自底向上渐进替换。
+`
+    },
+    {
       id: "ai-impact-and-outlook",
       title: "读《后 AI 时代最重要的问题》：当算力接管生产，人的价值何在？",
       tag: "阅读思考",
@@ -82,22 +209,6 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
 `
     },
     {
-      id: "ios26-design-restraint",
-      title: "关于设计克制：Liquid Glass 与减法思维",
-      tag: "设计思考",
-      date: "2026-12-10",
-      excerpt: "真正耐看的界面不是堆砌炫技动效，而是在层级、留白和触觉反馈之间找到平衡。",
-      content: `
-## 每一次加功能前先做减法
-
-在打磨客户端底部导航栏与微动效的过程中，我反复删掉了很多早期觉得“很酷”但耐看度不高的装饰元素。每一次视觉升级，最终都要回到一个朴素的问题：**它是否让用户更快看清重点？**
-
-## 质感来自克制与尊重
-
-克制并不等于简陋。合理的留白、恰到好处的微交互与触觉反馈（Sensory Feedback），以及对深浅色模式、动态字号与“减弱动态效果”无障碍选项的尊重，才是现代移动产品真正的质感来源。
-`
-    },
-    {
       id: "about-45-chill",
       title: "关于「45°躺平」：努力但不内卷，躺平但不颓废",
       tag: "生活态度",
@@ -152,6 +263,7 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
     let codeLines = [];
     let listItems = [];
     let quoteLines = [];
+    let tableLines = [];
     let headingSeq = 0;
 
     function flushList() {
@@ -168,10 +280,26 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
       }
     }
 
+    function flushTable() {
+      if (tableLines.length === 0) return;
+      const rows = tableLines
+        .map((row) => row.replace(/^\||\|$/g, "").split("|").map((c) => c.trim()))
+        .filter((cells) => !cells.every((c) => /^:?-{2,}:?$/.test(c)));
+      tableLines = [];
+      if (rows.length === 0) return;
+      const [head, ...body] = rows;
+      const thead = `<thead><tr>${head.map((c) => `<th>${formatInline(c)}</th>`).join("")}</tr></thead>`;
+      const tbody = body.length
+        ? `<tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${formatInline(c)}</td>`).join("")}</tr>`).join("")}</tbody>`
+        : "";
+      htmlParts.push(`<div class="prose-table-wrap"><table class="prose-table">${thead}${tbody}</table></div>`);
+    }
+
     for (const line of lines) {
       if (line.trim().startsWith("```")) {
         flushList();
         flushQuote();
+        flushTable();
         if (!inCode) {
           inCode = true;
           codeLang = line.trim().slice(3).trim() || "text";
@@ -203,6 +331,27 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
       if (!trimmed) {
         flushList();
         flushQuote();
+        flushTable();
+        continue;
+      }
+
+      if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+        flushList();
+        flushQuote();
+        tableLines.push(trimmed);
+        continue;
+      } else {
+        flushTable();
+      }
+
+      const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      if (imgMatch) {
+        flushList();
+        flushQuote();
+        const alt = escapeHtml(imgMatch[1]);
+        const src = escapeHtml(imgMatch[2]);
+        const caption = alt ? `<figcaption>${alt}</figcaption>` : "";
+        htmlParts.push(`<figure class="prose-figure"><img src="${src}" alt="${alt}" loading="lazy" />${caption}</figure>`);
         continue;
       }
 
@@ -251,10 +400,13 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
 
     flushList();
     flushQuote();
+    flushTable();
 
     const plainText = raw
       .replace(/```[\s\S]*?```/g, "")
-      .replace(/[#>*`\-]/g, "")
+      .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/[#>*`\-|]/g, "")
       .replace(/\s+/g, "");
     const charCount = plainText.length;
     const readingMinutes = Math.max(1, Math.round(charCount / 360));

@@ -1886,22 +1886,37 @@ html[data-theme="light"] .terminal-bar {
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.36);
+  background: #0b0f19;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
 }
 
 html[data-theme="light"] .code-block {
   background: #0f172a;
   color: #e2e8f0;
+  border-color: rgba(15, 23, 42, 0.14);
 }
 
 .code-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.03);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-family: var(--font-mono);
   font-size: 12px;
+  color: #94a3b8;
+}
+
+.code-bar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.code-lang {
+  text-transform: lowercase;
+  letter-spacing: 0.03em;
   color: #94a3b8;
 }
 
@@ -1913,20 +1928,57 @@ html[data-theme="light"] .code-block {
   padding: 3px 10px;
   border-radius: 7px;
   cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .code-copy-btn:hover {
   background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
 }
 
 .code-block pre {
   margin: 0;
-  padding: 16px;
+  padding: 16px 18px;
   overflow-x: auto;
   font-family: var(--font-mono);
   font-size: 13.5px;
-  line-height: 1.65;
+  line-height: 1.68;
   color: #e2e8f0;
+}
+
+/* 代码语法高亮配色（IDE Dark+ 极客风格，深浅主题下均清晰耐看） */
+.code-block .tok-comment {
+  color: #64748b;
+  font-style: italic;
+}
+
+.code-block .tok-dec {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.code-block .tok-kw {
+  color: #c084fc;
+}
+
+.code-block .tok-type {
+  color: #2dd4bf;
+}
+
+.code-block .tok-fn {
+  color: #38bdf8;
+}
+
+.code-block .tok-str {
+  color: #86efac;
+}
+
+.code-block .tok-num {
+  color: #fb923c;
+}
+
+.code-block .tok-op {
+  color: #94a3b8;
 }
 
 /* 上一篇 / 下一篇导航 */

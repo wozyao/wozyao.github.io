@@ -236,6 +236,82 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
       .replace(/"/g, "&quot;");
   }
 
+  // 零依赖单遍词法着色器（支持 ArkTS / TypeScript / JavaScript / Swift / Shell）
+  function highlightCode(rawCode, lang = "") {
+    const isShell = /^(sh|bash|zsh|shell)$/i.test(lang);
+    const tokenRegex = isShell
+      ? /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b(?:if|then|else|fi|for|in|do|done|echo|export|cd|ls|git|npm|node|return|exit)\b)|(\b\d+(?:\.\d+)?\b)/g
+      : /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[A-Za-z_]\w*)|(\b(?:struct|class|interface|enum|extends|implements|function|func|let|var|const|readonly|private|public|protected|static|get|set|return|if|else|for|while|switch|case|break|continue|new|this|self|super|import|export|from|as|async|await|try|catch|throw|typeof|instanceof|true|false|null|undefined|nil)\b(?!\s*:))|(\b(?:string|number|boolean|void|any|never|unknown|Decimal|Int|Double|String|Bool|IMonitor)\b|\b[A-Z][A-Za-z0-9_]*\b)|(\b\d+(?:\.\d+)?\b)|(\b[a-z_][A-Za-z0-9_]*(?=\s*\())|(=>|->|===|!==|==|!=|<=|>=|\+=|-=|\?\.|\?\?)/g;
+
+    let result = "";
+    let lastIndex = 0;
+
+    function highlightTemplateLiteral(tpl) {
+      // 拆分模板字符串中的 ${...} 插值表达式并递归高亮
+      const parts = tpl.slice(1, -1).split(/(\$\{[^}]*\})/g);
+      let out = '<span class="tok-str">`';
+      for (const part of parts) {
+        if (part.startsWith("${") && part.endsWith("}")) {
+          const inner = part.slice(2, -1);
+          out += '</span><span class="tok-op">${</span>' + highlightCode(inner, lang) + '<span class="tok-op">}</span><span class="tok-str">';
+        } else {
+          out += escapeHtml(part);
+        }
+      }
+      out += "`</span>";
+      return out;
+    }
+
+    for (const match of rawCode.matchAll(tokenRegex)) {
+      const idx = match.index;
+      if (idx > lastIndex) {
+        result += escapeHtml(rawCode.slice(lastIndex, idx));
+      }
+
+      const full = match[0];
+      if (isShell) {
+        const [, comment, str, kw, num] = match;
+        if (comment) result += `<span class="tok-comment">${escapeHtml(full)}</span>`;
+        else if (str) result += `<span class="tok-str">${escapeHtml(full)}</span>`;
+        else if (kw) result += `<span class="tok-kw">${escapeHtml(full)}</span>`;
+        else if (num) result += `<span class="tok-num">${escapeHtml(full)}</span>`;
+        else result += escapeHtml(full);
+      } else {
+        const [, comment, str, dec, kw, type, num, fn, op] = match;
+        if (comment) {
+          result += `<span class="tok-comment">${escapeHtml(full)}</span>`;
+        } else if (str) {
+          if (full.startsWith("`") && full.includes("${")) {
+            result += highlightTemplateLiteral(full);
+          } else {
+            result += `<span class="tok-str">${escapeHtml(full)}</span>`;
+          }
+        } else if (dec) {
+          result += `<span class="tok-dec">${escapeHtml(full)}</span>`;
+        } else if (kw) {
+          result += `<span class="tok-kw">${escapeHtml(full)}</span>`;
+        } else if (type) {
+          result += `<span class="tok-type">${escapeHtml(full)}</span>`;
+        } else if (num) {
+          result += `<span class="tok-num">${escapeHtml(full)}</span>`;
+        } else if (fn) {
+          result += `<span class="tok-fn">${escapeHtml(full)}</span>`;
+        } else if (op) {
+          result += `<span class="tok-op">${escapeHtml(full)}</span>`;
+        } else {
+          result += escapeHtml(full);
+        }
+      }
+
+      lastIndex = idx + full.length;
+    }
+
+    if (lastIndex < rawCode.length) {
+      result += escapeHtml(rawCode.slice(lastIndex));
+    }
+    return result;
+  }
+
   function formatInline(text) {
     let out = escapeHtml(text);
     // 行内代码 `code`
@@ -305,14 +381,17 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
           codeLang = line.trim().slice(3).trim() || "text";
           codeLines = [];
         } else {
-          const escapedCode = escapeHtml(codeLines.join("\n"));
+          const highlightedCode = highlightCode(codeLines.join("\n"), codeLang);
           htmlParts.push(`
             <div class="code-block">
               <div class="code-bar">
-                <span class="code-lang">${escapeHtml(codeLang)}</span>
+                <span class="code-bar-left">
+                  <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="code-lang">${escapeHtml(codeLang)}</span>
+                </span>
                 <button class="code-copy-btn" type="button">复制代码</button>
               </div>
-              <pre><code>${escapedCode}</code></pre>
+              <pre><code>${highlightedCode}</code></pre>
             </div>
           `);
           inCode = false;

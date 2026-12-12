@@ -90,7 +90,9 @@
       showToast(`联系邮箱：${EMAIL}`);
     }
   }
-  document.getElementById("copyEmailBtn")?.addEventListener("click", copyEmail);
+  document.querySelectorAll("[data-copy-email]").forEach((btn) => {
+    btn.addEventListener("click", copyEmail);
+  });
 
   const avatarBtn = document.getElementById("avatarEasterEgg");
   avatarBtn?.addEventListener("click", () => {
@@ -98,22 +100,12 @@
     showToast("45° 最佳姿态：努力但不内卷，躺平但不颓废");
   });
 
-  // 6. 首页：三 Tab 整体左右滑动切换 + 渲染随笔列表
-  const tabViewport = document.getElementById("tabViewport");
-  const tabTrack = document.getElementById("tabTrack");
+  // 6. 首页四视图切换（首页 / 作品 / 随笔 / 关于）
   const navTabButtons = Array.from(document.querySelectorAll(".nav-tab"));
   const navTabIndicator = document.getElementById("navTabIndicator");
-  const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
-  const TAB_ORDER = ["about", "apps", "notes"];
+  const viewPanels = Array.from(document.querySelectorAll(".view-panel"));
+  const TAB_ORDER = ["home", "apps", "notes", "about"];
   let currentTabIndex = 0;
-
-  function syncViewportHeight() {
-    if (!tabViewport || !tabPanels[currentTabIndex]) return;
-    const h = tabPanels[currentTabIndex].offsetHeight;
-    if (h > 0) {
-      tabViewport.style.height = `${h}px`;
-    }
-  }
 
   function updateTabIndicator() {
     const activeBtn = navTabButtons[currentTabIndex];
@@ -122,19 +114,16 @@
     navTabIndicator.style.transform = `translateX(${activeBtn.offsetLeft - 3}px)`;
   }
 
-  function switchTab(tabName, { updateHash = true, animate = true } = {}) {
+  function switchTab(tabName, { updateHash = true, scrollTop = true } = {}) {
     const idx = TAB_ORDER.indexOf(tabName);
-    if (idx === -1 || !tabTrack) return;
+    if (idx === -1 || viewPanels.length === 0) return;
     currentTabIndex = idx;
 
-    if (!animate) {
-      tabTrack.style.transition = "none";
-    }
-    tabTrack.style.transform = `translateX(-${idx * 100}%)`;
-    if (!animate) {
-      void tabTrack.offsetWidth;
-      tabTrack.style.transition = "";
-    }
+    viewPanels.forEach((panel) => {
+      const isMatch = panel.getAttribute("data-tab-panel") === tabName;
+      panel.hidden = !isMatch;
+      panel.classList.toggle("active", isMatch);
+    });
 
     navTabButtons.forEach((btn, i) => {
       const isActive = i === idx;
@@ -143,15 +132,16 @@
     });
 
     updateTabIndicator();
-    syncViewportHeight();
 
     if (updateHash && window.location.hash !== `#${tabName}`) {
       history.replaceState(null, "", `#${tabName}`);
     }
-    window.scrollTo({ top: 0, behavior: animate ? "smooth" : "auto" });
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
-  if (tabTrack && navTabButtons.length > 0) {
+  if (navTabButtons.length > 0 && viewPanels.length > 0) {
     navTabButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.getAttribute("data-tab");
@@ -172,15 +162,105 @@
       if (TAB_ORDER.includes(h)) switchTab(h, { updateHash: false });
     });
 
-    window.addEventListener("resize", () => {
-      updateTabIndicator();
-      syncViewportHeight();
-    }, { passive: true });
+    window.addEventListener("resize", updateTabIndicator, { passive: true });
+    window.addEventListener("load", updateTabIndicator);
+
+    const initialHash = window.location.hash.replace("#", "");
+    const initialTab = TAB_ORDER.includes(initialHash) ? initialHash : "home";
+    requestAnimationFrame(() => {
+      switchTab(initialTab, { updateHash: false, scrollTop: false });
+    });
+  }
+
+  // 7. 首页 45° 互动坐标台
+  const angleSlider = document.getElementById("angleSlider");
+  const angleReadout = document.getElementById("angleReadout");
+  const angleStatusLabel = document.getElementById("angleStatusLabel");
+  const stageAvatarBtn = document.getElementById("stageAvatarBtn");
+  const resetAngleBtn = document.getElementById("resetAngleBtn");
+
+  function applyAngle(angle) {
+    const val = Math.max(0, Math.min(90, Number(angle) || 0));
+    if (angleSlider) angleSlider.value = String(val);
+    if (angleReadout) angleReadout.textContent = `${val}°`;
+
+    // 45° 时微倾 -8deg，0° 时向后躺 -26deg，90° 时挺直 +12deg
+    const tiltDeg = Math.round(((val - 45) / 45) * 19 - 7);
+    if (stageAvatarBtn) {
+      stageAvatarBtn.style.transform = `rotate(${tiltDeg}deg)`;
+    }
+
+    if (angleStatusLabel) {
+      if (val <= 20) angleStatusLabel.textContent = "躺平模式 · 电量恢复中";
+      else if (val <= 35) angleStatusLabel.textContent = "微躺模式 · 保持松弛";
+      else if (val <= 55) angleStatusLabel.textContent = "45° 最佳姿态在线";
+      else if (val <= 75) angleStatusLabel.textContent = "专注模式 · 稳定输出";
+      else angleStatusLabel.textContent = "高能预警 · 别太内卷";
+    }
+  }
+
+  if (angleSlider) {
+    applyAngle(45);
+    angleSlider.addEventListener("input", () => applyAngle(angleSlider.value));
+  }
+
+  resetAngleBtn?.addEventListener("click", () => {
+    applyAngle(45);
+    showToast("已回到 45° 黄金姿态");
+  });
+
+  // 8. 作品陈列室：左侧目录切换
+  const workTabs = Array.from(document.querySelectorAll(".work-tab"));
+  const workPanels = Array.from(document.querySelectorAll(".work-detail"));
+
+  workTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.getAttribute("data-work");
+      workTabs.forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      workPanels.forEach((panel) => {
+        const match = panel.getAttribute("data-work-panel") === target;
+        panel.hidden = !match;
+        panel.classList.toggle("active", match);
+      });
+    });
+  });
+
+  // 9. 首页最新随笔速览 + 随笔列表 & 标签筛选
+  if (NOTES.length > 0) {
+    const latest = NOTES[0];
+    const latestTagEl = document.getElementById("latestNoteTag");
+    const latestTitleEl = document.getElementById("latestNoteTitle");
+    const latestExcerptEl = document.getElementById("latestNoteExcerpt");
+    const latestLinkEl = document.getElementById("latestNoteLink");
+    if (latestTagEl) latestTagEl.textContent = latest.tag;
+    if (latestTitleEl) latestTitleEl.textContent = latest.title;
+    if (latestExcerptEl) latestExcerptEl.textContent = latest.excerpt;
+    if (latestLinkEl) latestLinkEl.href = `./post.html?id=${encodeURIComponent(latest.id)}`;
   }
 
   const notesListEl = document.getElementById("notesList");
-  if (notesListEl) {
-    NOTES.forEach((note) => {
+  const notesFiltersEl = document.getElementById("notesFilters");
+  const notesCountEl = document.getElementById("notesCount");
+  let activeTag = "全部";
+
+  function renderNotesList() {
+    if (!notesListEl) return;
+    const filtered = activeTag === "全部"
+      ? NOTES
+      : NOTES.filter((n) => n.tag === activeTag);
+
+    if (notesCountEl) {
+      notesCountEl.textContent = activeTag === "全部"
+        ? `共 ${filtered.length} 篇`
+        : `${activeTag} · ${filtered.length} 篇`;
+    }
+
+    notesListEl.innerHTML = "";
+    filtered.forEach((note) => {
       const link = document.createElement("a");
       link.className = "note-row";
       link.href = `./post.html?id=${encodeURIComponent(note.id)}`;
@@ -198,16 +278,26 @@
     });
   }
 
-  // 初始化 Tab 状态（支持从 post.html 返回 ./index.html#notes 自动落到「随笔」页）
-  if (tabTrack && navTabButtons.length > 0) {
-    const initialHash = window.location.hash.replace("#", "");
-    const initialTab = TAB_ORDER.includes(initialHash) ? initialHash : "about";
-    requestAnimationFrame(() => {
-      switchTab(initialTab, { updateHash: false, animate: false });
+  if (notesFiltersEl && NOTES.length > 0) {
+    const tags = ["全部", ...Array.from(new Set(NOTES.map((n) => n.tag)))];
+    tags.forEach((tag) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `filter-pill${tag === activeTag ? " active" : ""}`;
+      btn.textContent = tag;
+      btn.addEventListener("click", () => {
+        activeTag = tag;
+        notesFiltersEl.querySelectorAll(".filter-pill").forEach((el) => {
+          el.classList.toggle("active", el === btn);
+        });
+        renderNotesList();
+      });
+      notesFiltersEl.appendChild(btn);
     });
   }
+  renderNotesList();
 
-  // 7. 独立阅读页（post.html）：渲染长文、章节目录、阅读进度条、代码复制与上下篇切换
+  // 10. 独立阅读页（post.html）：渲染长文、章节目录、阅读进度条、代码复制与上下篇切换
   const postArticleEl = document.getElementById("postArticle");
   if (postArticleEl && typeof window.renderArticleMarkdown === "function") {
     const params = new URLSearchParams(window.location.search);
@@ -229,7 +319,6 @@
       const contentEl = document.getElementById("postContent");
       contentEl.innerHTML = rendered.html;
 
-      // 代码块一键复制
       contentEl.querySelectorAll(".code-block").forEach((block) => {
         const btn = block.querySelector(".code-copy-btn");
         const codeEl = block.querySelector("code");
@@ -243,7 +332,6 @@
         });
       });
 
-      // 自动生成章节目录（TOC）与滚动高亮
       if (rendered.headings.length >= 2) {
         const layoutEl = document.querySelector(".post-layout");
         const sidebarEl = document.getElementById("postSidebar");
@@ -281,7 +369,6 @@
         updateActiveHeading();
       }
 
-      // 上一篇 / 下一篇导航
       const navEl = document.getElementById("postNav");
       if (navEl) {
         const prevNote = noteIndex > 0 ? NOTES[noteIndex - 1] : null;
@@ -307,7 +394,6 @@
       }
     }
 
-    // 顶部实时阅读进度条
     const progressEl = document.getElementById("readingProgress");
     const updateProgress = () => {
       if (!progressEl) return;
@@ -320,7 +406,6 @@
     window.addEventListener("resize", updateProgress, { passive: true });
     updateProgress();
 
-    // 分享 / 复制当前文章链接
     document.getElementById("sharePostBtn")?.addEventListener("click", () => {
       const url = window.location.href;
       if (navigator.clipboard?.writeText) {
@@ -331,7 +416,257 @@
     });
   }
 
-  // 8. ⌘K 快捷命令面板（首页与文章页通用）
+  // 11. Toast 提示
+  const toastEl = document.getElementById("toast");
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  // 12. 鼠标移动 / 拖拽星尘粒子效果 + 庆祝彩蛋（空闲时自动休眠 0 CPU 占用）
+  const stardustCanvas = document.getElementById("stardustCanvas");
+  const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  let stardustEnabled = !prefersReducedMotion;
+  let triggerStardustBurst = () => {};
+
+  const stardustToggleBtn = document.getElementById("stardustToggleBtn");
+  const stardustToggleLabel = document.getElementById("stardustToggleLabel");
+
+  function syncStardustButton() {
+    if (!stardustToggleBtn) return;
+    stardustToggleBtn.setAttribute("aria-pressed", String(stardustEnabled));
+    if (stardustToggleLabel) {
+      stardustToggleLabel.textContent = stardustEnabled ? "星尘开启" : "星尘暂停";
+    }
+  }
+  syncStardustButton();
+
+  if (stardustCanvas) {
+    const ctx = stardustCanvas.getContext("2d");
+    const particles = [];
+    const MAX_PARTICLES = 220;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let rafId = null;
+    let isDragging = false;
+    let lastX = null;
+    let lastY = null;
+
+    const DARK_COLORS = ["#facc15", "#2dd4bf", "#38bdf8", "#fef08a", "#e2e8f0"];
+    const LIGHT_COLORS = ["#f59e0b", "#0d9488", "#0284c7", "#eab308", "#6366f1"];
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      stardustCanvas.width = Math.floor(window.innerWidth * dpr);
+      stardustCanvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas, { passive: true });
+
+    function getPalette() {
+      return htmlEl.getAttribute("data-theme") === "light" ? LIGHT_COLORS : DARK_COLORS;
+    }
+
+    function spawnParticle(x, y, boost = 1) {
+      if (!stardustEnabled) return;
+      if (particles.length >= MAX_PARTICLES) {
+        particles.shift();
+      }
+      const palette = getPalette();
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (0.35 + Math.random() * 1.45) * boost;
+      const isStarShape = Math.random() < 0.62;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 8,
+        y: y + (Math.random() - 0.5) * 8,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.25,
+        size: (isStarShape ? 2.6 + Math.random() * 3.6 : 1.3 + Math.random() * 2.0) * (boost > 1 ? 1.15 : 1),
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.12,
+        life: 1,
+        decay: 0.016 + Math.random() * 0.02,
+        twinklePhase: Math.random() * Math.PI * 2,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        isStar: isStarShape
+      });
+      ensureLoop();
+    }
+
+    triggerStardustBurst = (cx, cy, count = 36) => {
+      if (!stardustEnabled) {
+        showToast("星尘特效已暂停，点击底部按钮可重新开启");
+        return;
+      }
+      const x = typeof cx === "number" ? cx : window.innerWidth * 0.5;
+      const y = typeof cy === "number" ? cy : window.innerHeight * 0.42;
+      for (let i = 0; i < count; i++) {
+        spawnParticle(x, y, 2.2);
+      }
+    };
+
+    function drawFourPointStar(cx, cy, outerR, rot) {
+      const innerR = outerR * 0.34;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = (i * Math.PI) / 4;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function renderFrame() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.97;
+        p.vy = p.vy * 0.97 + 0.018;
+        p.rotation += p.vRot;
+        p.twinklePhase += 0.22;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        const twinkle = 0.72 + 0.28 * Math.sin(p.twinklePhase);
+        const alpha = Math.max(0, p.life * twinkle);
+        const currentSize = p.size * (0.45 + 0.55 * p.life);
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = p.isStar ? 8 : 5;
+
+        if (p.isStar) {
+          drawFourPointStar(p.x, p.y, currentSize, p.rotation);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, currentSize, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+
+      if (particles.length > 0) {
+        rafId = requestAnimationFrame(renderFrame);
+      } else {
+        rafId = null;
+      }
+    }
+
+    function ensureLoop() {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    }
+
+    stardustToggleBtn?.addEventListener("click", () => {
+      stardustEnabled = !stardustEnabled;
+      if (!stardustEnabled) {
+        particles.length = 0;
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+      syncStardustButton();
+      showToast(stardustEnabled ? "已开启星尘轨迹特效" : "已暂停星尘轨迹特效");
+    });
+
+    window.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      for (let i = 0; i < 8; i++) {
+        spawnParticle(e.clientX, e.clientY, 1.35);
+      }
+    }, { passive: true });
+
+    window.addEventListener("pointerup", () => {
+      isDragging = false;
+      lastX = null;
+      lastY = null;
+    }, { passive: true });
+
+    window.addEventListener("pointercancel", () => {
+      isDragging = false;
+      lastX = null;
+      lastY = null;
+    }, { passive: true });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!stardustEnabled) return;
+      const x = e.clientX;
+      const y = e.clientY;
+      const draggingNow = isDragging || e.buttons > 0;
+
+      if (lastX === null || lastY === null) {
+        lastX = x;
+        lastY = y;
+        spawnParticle(x, y, draggingNow ? 1.25 : 0.85);
+        return;
+      }
+
+      const dx = x - lastX;
+      const dy = y - lastY;
+      const dist = Math.hypot(dx, dy);
+      const step = draggingNow ? 7 : 16;
+
+      if (dist >= step) {
+        const count = Math.min(Math.floor(dist / step), 6);
+        for (let i = 1; i <= count; i++) {
+          const t = i / count;
+          spawnParticle(lastX + dx * t, lastY + dy * t, draggingNow ? 1.25 : 0.8);
+          if (draggingNow) {
+            spawnParticle(lastX + dx * t, lastY + dy * t, 1.1);
+          }
+        }
+        lastX = x;
+        lastY = y;
+      }
+    }, { passive: true });
+  }
+
+  // 首页撒星尘与头像打招呼互动
+  const GREETINGS = [
+    "Hi！今天也保持 45° 的松弛感 ✨",
+    "努力但不内卷，躺平但不颓废 🐾",
+    "少一点 Bug，多一点灵感 ✦",
+    "Just be yourself · 45°躺平"
+  ];
+  let greetIndex = 0;
+
+  stageAvatarBtn?.addEventListener("click", () => {
+    const rect = stageAvatarBtn.getBoundingClientRect();
+    triggerStardustBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 28);
+    showToast(GREETINGS[greetIndex % GREETINGS.length]);
+    greetIndex++;
+  });
+
+  document.getElementById("celebrateBtn")?.addEventListener("click", () => {
+    triggerStardustBurst(window.innerWidth * 0.35, window.innerHeight * 0.42, 34);
+    triggerStardustBurst(window.innerWidth * 0.65, window.innerHeight * 0.38, 34);
+    showToast("✦ 愿你写代码顺手，生活也顺心");
+  });
+
+  // 13. ⌘K 快捷命令面板（首页与文章页通用）
   const cmdBackdrop = document.getElementById("cmdBackdrop");
   const cmdInput = document.getElementById("cmdInput");
   const cmdResults = document.getElementById("cmdResults");
@@ -339,11 +674,15 @@
 
   const COMMANDS = [
     ...(isPostPage
-      ? [{ title: "返回首页 · 45°躺平", hint: "导航", keywords: "home index 首页 返回", run: () => { location.href = "./index.html"; } }]
+      ? [
+          { title: "返回首页 · 45°躺平", hint: "导航", keywords: "home index 首页 返回", run: () => { location.href = "./index.html#home"; } },
+          { title: "返回随笔列表", hint: "导航", keywords: "notes essays 随笔 列表", run: () => { location.href = "./index.html#notes"; } }
+        ]
       : [
-          { title: "切换到：关于", hint: "Tab 1", keywords: "about 关于 首页", run: () => switchTab("about") },
-          { title: "切换到：作品 · Renewly", hint: "Tab 2", keywords: "renewly app 作品 订阅", run: () => switchTab("apps") },
-          { title: "切换到：随笔与札记", hint: "Tab 3", keywords: "notes essays 随笔 文章", run: () => switchTab("notes") }
+          { title: "切换到：首页", hint: "主舞台", keywords: "home 首页 主页", run: () => switchTab("home") },
+          { title: "切换到：作品 · Renewly", hint: "作品陈列", keywords: "renewly app 作品 订阅", run: () => switchTab("apps") },
+          { title: "切换到：随笔与札记", hint: "文章列表", keywords: "notes essays 随笔 文章", run: () => switchTab("notes") },
+          { title: "切换到：关于 45°躺平", hint: "个人简介", keywords: "about 关于 介绍 武汉 技术栈", run: () => switchTab("about") }
         ]),
     ...NOTES.map((n) => ({
       title: `阅读随笔：${n.title}`,
@@ -440,200 +779,23 @@
         closeCmd();
         chosen?.run();
       }
+      return;
+    }
+
+    // 首页按 Space 触发星尘惊喜（避免在输入框或按钮聚焦时误触）
+    const tag = document.activeElement?.tagName;
+    if (
+      e.code === "Space" &&
+      !isPostPage &&
+      currentTabIndex === 0 &&
+      tag !== "INPUT" &&
+      tag !== "TEXTAREA" &&
+      tag !== "BUTTON" &&
+      tag !== "A"
+    ) {
+      e.preventDefault();
+      triggerStardustBurst(window.innerWidth * 0.5, window.innerHeight * 0.42, 42);
+      showToast("✦ 45° 星尘惊喜");
     }
   });
-
-  // 9. Toast 提示
-  const toastEl = document.getElementById("toast");
-  let toastTimer = null;
-  function showToast(msg) {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
-  }
-
-  // 10. 鼠标移动 / 拖拽星尘粒子效果（空闲时自动休眠 0 CPU 占用）
-  const stardustCanvas = document.getElementById("stardustCanvas");
-  const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-
-  if (stardustCanvas && !prefersReducedMotion) {
-    const ctx = stardustCanvas.getContext("2d");
-    const particles = [];
-    const MAX_PARTICLES = 180;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let rafId = null;
-    let isDragging = false;
-    let lastX = null;
-    let lastY = null;
-
-    const DARK_COLORS = ["#facc15", "#2dd4bf", "#38bdf8", "#fef08a", "#e2e8f0"];
-    const LIGHT_COLORS = ["#f59e0b", "#0d9488", "#0284c7", "#eab308", "#6366f1"];
-
-    function resizeCanvas() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      stardustCanvas.width = Math.floor(window.innerWidth * dpr);
-      stardustCanvas.height = Math.floor(window.innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    resizeCanvas();
-    window.addEventListener("resize", resizeCanvas, { passive: true });
-
-    function getPalette() {
-      return htmlEl.getAttribute("data-theme") === "light" ? LIGHT_COLORS : DARK_COLORS;
-    }
-
-    function spawnParticle(x, y, boost = 1) {
-      if (particles.length >= MAX_PARTICLES) {
-        particles.shift();
-      }
-      const palette = getPalette();
-      const angle = Math.random() * Math.PI * 2;
-      const speed = (0.35 + Math.random() * 1.45) * boost;
-      const isStarShape = Math.random() < 0.62;
-      particles.push({
-        x: x + (Math.random() - 0.5) * 8,
-        y: y + (Math.random() - 0.5) * 8,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 0.25,
-        size: (isStarShape ? 2.6 + Math.random() * 3.6 : 1.3 + Math.random() * 2.0) * (boost > 1 ? 1.15 : 1),
-        rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.12,
-        life: 1,
-        decay: 0.016 + Math.random() * 0.02,
-        twinklePhase: Math.random() * Math.PI * 2,
-        color: palette[Math.floor(Math.random() * palette.length)],
-        isStar: isStarShape
-      });
-      ensureLoop();
-    }
-
-    function drawFourPointStar(cx, cy, outerR, rot) {
-      const innerR = outerR * 0.34;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(rot);
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const r = i % 2 === 0 ? outerR : innerR;
-        const a = (i * Math.PI) / 4;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function renderFrame() {
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.97;
-        p.vy = p.vy * 0.97 + 0.018;
-        p.rotation += p.vRot;
-        p.twinklePhase += 0.22;
-        p.life -= p.decay;
-
-        if (p.life <= 0) {
-          particles.splice(i, 1);
-          continue;
-        }
-
-        const twinkle = 0.72 + 0.28 * Math.sin(p.twinklePhase);
-        const alpha = Math.max(0, p.life * twinkle);
-        const currentSize = p.size * (0.45 + 0.55 * p.life);
-
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = p.isStar ? 8 : 5;
-
-        if (p.isStar) {
-          drawFourPointStar(p.x, p.y, currentSize, p.rotation);
-        } else {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, currentSize, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
-
-      if (particles.length > 0) {
-        rafId = requestAnimationFrame(renderFrame);
-      } else {
-        rafId = null;
-      }
-    }
-
-    function ensureLoop() {
-      if (rafId === null) {
-        rafId = requestAnimationFrame(renderFrame);
-      }
-    }
-
-    window.addEventListener("pointerdown", (e) => {
-      isDragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      for (let i = 0; i < 8; i++) {
-        spawnParticle(e.clientX, e.clientY, 1.35);
-      }
-    }, { passive: true });
-
-    window.addEventListener("pointerup", () => {
-      isDragging = false;
-      lastX = null;
-      lastY = null;
-    }, { passive: true });
-
-    window.addEventListener("pointercancel", () => {
-      isDragging = false;
-      lastX = null;
-      lastY = null;
-    }, { passive: true });
-
-    window.addEventListener("pointermove", (e) => {
-      const x = e.clientX;
-      const y = e.clientY;
-      const draggingNow = isDragging || e.buttons > 0;
-
-      if (lastX === null || lastY === null) {
-        lastX = x;
-        lastY = y;
-        spawnParticle(x, y, draggingNow ? 1.25 : 0.85);
-        return;
-      }
-
-      const dx = x - lastX;
-      const dy = y - lastY;
-      const dist = Math.hypot(dx, dy);
-      const step = draggingNow ? 7 : 16;
-
-      if (dist >= step) {
-        const count = Math.min(Math.floor(dist / step), 6);
-        for (let i = 1; i <= count; i++) {
-          const t = i / count;
-          spawnParticle(
-            lastX + dx * t,
-            lastY + dy * t,
-            draggingNow ? 1.25 : 0.8
-          );
-          if (draggingNow) {
-            spawnParticle(lastX + dx * t, lastY + dy * t, 1.1);
-          }
-        }
-        lastX = x;
-        lastY = y;
-      }
-    }, { passive: true });
-  }
 })();

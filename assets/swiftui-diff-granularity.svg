@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 390" width="880" height="390" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <linearGradient id="bgSwift1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d111a"/>
+      <stop offset="100%" stop-color="#131926"/>
+    </linearGradient>
+    <marker id="arrRedS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+    <marker id="arrTealS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
+    </marker>
+  </defs>
+
+  <rect width="880" height="390" rx="18" fill="url(#bgSwift1)" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+
+  <!-- Left: Anti-pattern Storm -->
+  <rect x="24" y="24" width="404" height="342" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(248,113,113,0.28)" stroke-width="1.2"/>
+  <rect x="42" y="42" width="84" height="24" rx="12" fill="rgba(248,113,113,0.16)"/>
+  <text x="84" y="58" fill="#fca5a5" font-size="12" font-weight="700" text-anchor="middle">典型掉帧风暴</text>
+  <text x="138" y="59" fill="#e2e8f0" font-size="15" font-weight="600">大对象广播 + 闭包捕获穿透</text>
+
+  <!-- Fat VM -->
+  <rect x="46" y="84" width="360" height="68" rx="10" fill="#182030" stroke="rgba(248,113,113,0.35)"/>
+  <text x="62" y="108" fill="#fbbf24" font-size="12.5" font-family="ui-monospace, Menlo, monospace">ObservableObject FeedViewModel</text>
+  <text x="62" y="132" fill="#fca5a5" font-size="12">@Published searchText / scrollOffset / items[]</text>
+
+  <line x1="126" y1="152" x2="106" y2="196" stroke="#f87171" stroke-width="1.8" marker-end="url(#arrRedS)"/>
+  <line x1="226" y1="152" x2="226" y2="196" stroke="#f87171" stroke-width="1.8" marker-end="url(#arrRedS)"/>
+  <line x1="326" y1="152" x2="346" y2="196" stroke="#f87171" stroke-width="1.8" marker-end="url(#arrRedS)"/>
+  <text x="226" y="180" fill="#fca5a5" font-size="11" text-anchor="middle">objectWillChange 全量广播 → 所有可见行重算 body</text>
+
+  <!-- 3 Row cells all red -->
+  <rect x="46" y="202" width="110" height="62" rx="9" fill="rgba(248,113,113,0.14)" stroke="#f87171"/>
+  <text x="101" y="227" fill="#fecaca" font-size="12" font-family="ui-monospace, Menlo, monospace" text-anchor="middle">RowView #1</text>
+  <text x="101" y="248" fill="#fca5a5" font-size="11" text-anchor="middle">✗ 无效重算</text>
+
+  <rect x="171" y="202" width="110" height="62" rx="9" fill="rgba(248,113,113,0.14)" stroke="#f87171"/>
+  <text x="226" y="227" fill="#fecaca" font-size="12" font-family="ui-monospace, Menlo, monospace" text-anchor="middle">RowView #2</text>
+  <text x="226" y="248" fill="#fca5a5" font-size="11" text-anchor="middle">✗ 无效重算</text>
+
+  <rect x="296" y="202" width="110" height="62" rx="9" fill="rgba(248,113,113,0.14)" stroke="#f87171"/>
+  <text x="351" y="227" fill="#fecaca" font-size="12" font-family="ui-monospace, Menlo, monospace" text-anchor="middle">RowView #N</text>
+  <text x="351" y="248" fill="#fca5a5" font-size="11" text-anchor="middle">✗ 无效重算</text>
+
+  <rect x="46" y="284" width="360" height="64" rx="10" fill="#182030" stroke="rgba(255,255,255,0.10)"/>
+  <text x="62" y="308" fill="#fde68a" font-size="12" font-weight="600">叠加隐患：内联逃逸闭包 () -&gt; Void 无法比较相等性</text>
+  <text x="62" y="330" fill="#94a3b8" font-size="11.5">SwiftUI 属性 Diff 判定失败，连静态子组件也被迫穿透刷新</text>
+
+  <!-- Right: Fine-grained Isolation -->
+  <rect x="452" y="24" width="404" height="342" rx="14" fill="rgba(20,184,166,0.04)" stroke="rgba(45,212,191,0.35)" stroke-width="1.2"/>
+  <rect x="470" y="42" width="84" height="24" rx="12" fill="rgba(20,184,166,0.20)"/>
+  <text x="512" y="58" fill="#5eead4" font-size="12" font-weight="700" text-anchor="middle">实战优化范式</text>
+  <text x="566" y="59" fill="#e2e8f0" font-size="15" font-weight="600">属性级追踪 + 值切片边界</text>
+
+  <!-- @Observable Model -->
+  <rect x="474" y="84" width="360" height="68" rx="10" fill="#16222f" stroke="rgba(45,212,191,0.4)"/>
+  <text x="490" y="108" fill="#2dd4bf" font-size="12.5" font-family="ui-monospace, Menlo, monospace">@Observable FeedStore</text>
+  <text x="490" y="132" fill="#cbd5e1" font-size="12">按字段读取建立依赖；高频非 UI 状态加 @ObservationIgnored</text>
+
+  <line x1="529" y1="152" x2="529" y2="196" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrTealS)"/>
+  <text x="668" y="180" fill="#5eead4" font-size="11" text-anchor="middle">仅向读取变更字段的视图派发 + 值类型 Equatable 短路</text>
+
+  <!-- 3 Row cells: only 1 updates -->
+  <rect x="474" y="202" width="110" height="62" rx="9" fill="rgba(20,184,166,0.18)" stroke="#14b8a6"/>
+  <text x="529" y="227" fill="#ecfeff" font-size="12" font-family="ui-monospace, Menlo, monospace" text-anchor="middle">SearchBar</text>
+  <text x="529" y="248" fill="#2dd4bf" font-size="11" font-weight="700" text-anchor="middle">✓ 精准刷新</text>
+
+  <rect x="599" y="202" width="110" height="62" rx="9" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.10)"/>
+  <text x="654" y="227" fill="#64748b" font-size="12" font-family="ui-monospace, Menlo, monospace" text-anchor="middle">RowView #1</text>
+  <text x="654" y="248" fill="#94a3b8" font-size="11" text-anchor="middle">Pod Diff 短路</text>
+
+  <rect x="724" y="202" width="110" height="62" rx="9" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.10)"/>
+  <text x="779" y="227" fill="#64748b" font-size="12" font-family="ui-monospace, Menlo, monospace" text-anchor="middle">RowView #N</text>
+  <text x="779" y="248" fill="#94a3b8" font-size="11" text-anchor="middle">Pod Diff 短路</text>
+
+  <rect x="474" y="284" width="360" height="64" rx="10" fill="#16222f" stroke="rgba(56,189,248,0.32)"/>
+  <text x="490" y="308" fill="#7dd3fc" font-size="12" font-weight="600">行组件只接纯值切片（struct ItemSummary: Equatable）</text>
+  <text x="490" y="330" fill="#94a3b8" font-size="11.5">事件通过 Action 枚举或 Environment 上抛，彻底斩断闭包污染</text>
+</svg>

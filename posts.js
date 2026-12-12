@@ -12,6 +12,114 @@
 (() => {
   window.SITE_NOTES = [
     {
+      id: "swiftui-performance-and-hybrid-arch",
+      title: "SwiftUI 掉帧排查与「UIKit + SwiftUI」混合架构实战",
+      tag: "iOS 实战",
+      date: "2026-12-13",
+      excerpt: "直面真实项目痛点：如何揪出导致滑动卡顿的无效 body 重算，以及为什么 UICollectionView + UIHostingConfiguration 是目前最稳的 120Hz 生产方案。",
+      content: `
+> 纯 SwiftUI 写 Demo 很快，但一旦进入真实生产环境——不等高图文长列表、高频状态刷新、深层路由跳转叠加在一起，滑动掉帧和键盘卡顿就会接踵而至。本文总结一线项目中最核心的**无效重绘治理套路**与**「UIKit 容器 + SwiftUI 单元」黄金混合架构**。
+
+## 一、揪出掉帧真凶：治理无效 body 重算风暴
+
+排查 SwiftUI 卡顿时，很多人的第一反应是“视图层级太深”，但线上 90% 的掉帧根本不是 GPU 渲染慢，而是 **AttributeGraph 依赖扩散引发了整页子视图的无效 \`body\` 重求值**。
+
+在日常编码中最容易踩中三个隐形陷阱：
+
+- **向行组件直接塞入肥胖的 ViewModel**：旧版 \`ObservableObject\` 只要任意 \`@Published\` 字段变动（哪怕只是顶部搜索框输入了一个字符，或记录了一次滚动偏移），就会无差别广播 \`objectWillChange\`，拖累列表所有可见行重跑 \`body\`；
+- **内联逃逸闭包击穿相等性短路**：SwiftUI 会对比子 View 结构体的内存布局（POD / \`Equatable\`）来决定是否跳过子树重算；一旦子组件属性里带有 \`let onTap: () -> Void\` 这类无法比较相等性的闭包，每次父级刷新都会强制穿透子组件；
+- **滥用 \`GeometryReader\` 触发二次布局震荡**：在滚动单元内部用 \`GeometryReader\` 读取尺寸再反写 \`@State\`，极易在同一帧内引发多次布局回流。
+
+![图 1：大对象广播与闭包穿透引发的掉帧风暴 vs 属性级切片隔离](./assets/swiftui-diff-granularity.svg)
+
+实战排障时，先在可疑子视图的 \`body\` 首行插入 \`let _ = Self._printChanges()\`（结合 Instruments 的 **SwiftUI Cause & Effect Graph**），一眼就能看到是哪个属性触发了重算。治理手段也很明确：**状态层切到 \`@Observable\` 隔离无关字段，视图边界只传纯值类型切片**：
+
+\`\`\`swift
+@Observable
+final class BillFeedStore {
+    var searchText: String = ""
+    var items: [BillSummary] = []
+
+    // 高频变动但不直接驱动整树 UI 的指标，必须加 @ObservationIgnored 斩断追踪
+    @ObservationIgnored var lastScrollOffset: CGFloat = 0
+}
+
+// 行组件只接收纯值切片（自动合成 Equatable），不持有整个 Store
+struct BillRowView: View, Equatable {
+    let summary: BillSummary
+
+    var body: some View {
+        let _ = Self._printChanges() // 调试期验证：搜索框打字时此处绝不打印
+        HStack {
+            Text(summary.title).font(.headline)
+            Spacer()
+            Text(summary.formattedAmount).monospacedDigit()
+        }
+    }
+}
+\`\`\`
+
+## 二、120Hz 黄金底座：UICollectionView + UIHostingConfiguration
+
+即使把单行重绘优化到极致，纯 SwiftUI 的 \`LazyVStack\` 与 \`List\` 在复杂商业列表中依然存在天然短板：\`LazyVStack\` **只做延迟创建、不做严格的离屏内存回收**，滑过几百条高清图文后内存水位持续走高；不等高动态内容快速回滚时容易出现高度估算跳动；且缺乏像素级的 \`contentOffset\` 控制与数据预取（Prefetching）钩子。
+
+目前中大型 iOS 项目最稳健的解法，是**用 \`UICollectionView\` 接管虚拟化复用池与滚动物理引擎，在 Cell 内部用 \`UIHostingConfiguration\` 挂载纯 SwiftUI 视图**：
+
+![图 2：生产级 UIKit 容器 + SwiftUI 声明式单元分层职责](./assets/swiftui-uikit-hybrid.svg)
+
+| 实战评估维度 | 纯 SwiftUI \`LazyVStack\` / \`List\` | \`UICollectionView\` + \`UIHostingConfiguration\` |
+| --- | --- | --- |
+| 离屏内存回收 | \`LazyVStack\` 离屏节点长期驻留内存，易冲高水位 | 严格复用池回收机制，滑上万条内存曲线依然平直 |
+| 复杂布局能力 | 原生难做不等高瀑布流、局部吸顶与跨区混排 | \`CompositionalLayout\` 原生支持任意网格、正交滚动与瀑布流 |
+| 滚动与预取控制 | \`ScrollViewProxy\` 仅支持锚点跳转，缺少像素级干预 | 完整 \`UIScrollViewDelegate\` + \`DataSourcePrefetching\` 预加载 |
+| Cell 开发效率 | 声明式极快，但定制系统 \`List\` 分割线与边距掣肘多 | 零 AutoLayout 样板代码，直接复用 SwiftUI 组件且 Preview 秒开 |
+
+自 iOS 16 引入 \`UIHostingConfiguration\` 后，不再需要笨重地把 \`UIHostingController\` 手动 \`addChild\` 到 Cell 里。配合 \`DiffableDataSource\` 以轻量 \`UUID\` 作为快照标识，几十行代码就能搭出一套满帧底座：
+
+\`\`\`swift
+final class BillFeedViewController: UIViewController {
+    private var collectionView: UICollectionView!
+    private var dataSource: UICollectionViewDiffableDataSource<Int, BillSummary.ID>!
+    private var itemMap: [BillSummary.ID: BillSummary] = [:]
+
+    private func configureDataSource() {
+        // 1. 使用 UIHostingConfiguration 将纯值 SwiftUI 视图直接注入复用 Cell
+        let registration = UICollectionView.CellRegistration<UICollectionViewCell, BillSummary> { cell, _, item in
+            cell.contentConfiguration = UIHostingConfiguration {
+                BillRowView(summary: item)
+            }
+            .margins(.horizontal, 16)
+            .margins(.vertical, 10)
+        }
+
+        // 2. Snapshot 仅存储轻量 ID，避免大结构体在 Diff 过程中反复拷贝
+        dataSource = .init(collectionView: collectionView) { [weak self] cv, indexPath, id in
+            guard let item = self?.itemMap[id] else { return nil }
+            return cv.dequeueConfiguredReusableCell(using: registration, for: indexPath, item: item)
+        }
+    }
+
+    func applyItems(_ items: [BillSummary], animating: Bool = true) {
+        itemMap = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        var snapshot = NSDiffableDataSourceSnapshot<Int, BillSummary.ID>()
+        snapshot.appendSections([0])
+        snapshot.appendItems(items.map(\\.id))
+        dataSource.apply(snapshot, animatingDifferences: animating)
+    }
+}
+\`\`\`
+
+## 三、路由与工程边界：把导航从子视图中剥离
+
+混合架构落地的最后一环是**导航解耦**。早期在子视图里直接写 \`NavigationLink(destination: DetailView())\` 有两大硬伤：一是父视图初始化时会顺带提前实例化目标页（甚至触发无谓的请求）；二是业务模块之间产生强编译依赖。
+
+无论是外层采用 \`UINavigationController\` 还是纯 SwiftUI 的 \`NavigationStack(path:)\`，实战中都应遵循两条铁律：
+
+- **值类型路由枚举收口跳转**：定义独立的 \`enum AppRoute: Hashable\`（如 \`.billDetail(id: UUID)\`），子组件只负责上抛路由意图，由顶层 \`Router / Coordinator\` 统一决定是 Push、弹 Sheet 还是做权限拦截，天然打通外部 DeepLink 唤起；
+- **按职责划清混合边界**：**表单页、设置页、弹窗卡片、桌面小组件 100% 用纯 SwiftUI 提效**；**超长信息流、多列瀑布流、重度手势画布交给 UIKit 容器兜底**——不搞技术洁癖，让两套框架各自待在最擅长的舒适区，才是生产环境最高效的工程姿态。
+`
+    },
+    {
       id: "arkts-v1-vs-v2",
       title: "深度解析 ArkTS 状态管理 V1 与 V2：从组件代理到属性级精准响应",
       tag: "HarmonyOS",
@@ -241,7 +349,7 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
     const isShell = /^(sh|bash|zsh|shell)$/i.test(lang);
     const tokenRegex = isShell
       ? /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b(?:if|then|else|fi|for|in|do|done|echo|export|cd|ls|git|npm|node|return|exit)\b)|(\b\d+(?:\.\d+)?\b)/g
-      : /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[A-Za-z_]\w*)|(\b(?:struct|class|interface|enum|extends|implements|function|func|let|var|const|readonly|private|public|protected|static|get|set|return|if|else|for|while|switch|case|break|continue|new|this|self|super|import|export|from|as|async|await|try|catch|throw|typeof|instanceof|true|false|null|undefined|nil)\b(?!\s*:))|(\b(?:string|number|boolean|void|any|never|unknown|Decimal|Int|Double|String|Bool|IMonitor)\b|\b[A-Z][A-Za-z0-9_]*\b)|(\b\d+(?:\.\d+)?\b)|(\b[a-z_][A-Za-z0-9_]*(?=\s*\())|(=>|->|===|!==|==|!=|<=|>=|\+=|-=|\?\.|\?\?)/g;
+      : /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[A-Za-z_]\w*)|(\b(?:struct|class|interface|enum|protocol|extension|typealias|extends|implements|function|func|init|deinit|let|var|const|readonly|final|override|mutating|inout|weak|unowned|private|fileprivate|internal|public|protected|static|get|set|return|guard|if|else|for|in|while|switch|case|break|continue|new|this|self|super|some|import|export|from|as|async|await|try|catch|throw|throws|typeof|instanceof|true|false|null|undefined|nil)\b(?!\s*:))|(\b(?:string|number|boolean|void|any|never|unknown|Decimal|Int|Double|CGFloat|UUID|String|Bool|View|Equatable|Hashable|IMonitor)\b|\b[A-Z][A-Za-z0-9_]*\b)|(\b\d+(?:\.\d+)?\b)|(\b[a-z_][A-Za-z0-9_]*(?=\s*\())|(=>|->|===|!==|==|!=|<=|>=|\+=|-=|\?\.|\?\?)/g;
 
     let result = "";
     let lastIndex = 0;
@@ -460,7 +568,7 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
         headingSeq++;
         const text = trimmed.slice(4).trim();
         const id = `sec-${headingSeq}`;
-        headings.push({ id, text, level: 3 });
+        headings.push({ id, text: text.replace(/`/g, ""), level: 3 });
         htmlParts.push(`<h3 id="${id}">${formatInline(text)}</h3>`);
         continue;
       }
@@ -469,7 +577,7 @@ let nextDate = subscription.billingCycle.nextUpcomingDate(
         headingSeq++;
         const text = trimmed.slice(3).trim();
         const id = `sec-${headingSeq}`;
-        headings.push({ id, text, level: 2 });
+        headings.push({ id, text: text.replace(/`/g, ""), level: 2 });
         htmlParts.push(`<h2 id="${id}">${formatInline(text)}</h2>`);
         continue;
       }

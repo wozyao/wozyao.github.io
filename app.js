@@ -4,6 +4,13 @@
   const EMAIL = "wozyao@gmail.com";
   const NOTES = Array.isArray(window.SITE_NOTES) ? window.SITE_NOTES : [];
 
+  // 0. HTTP(S) 下自动移除地址栏末尾的 index.html，保持干净 URL
+  const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+  if (isHttp && /\/index\.html$/i.test(window.location.pathname)) {
+    const cleanPath = window.location.pathname.replace(/index\.html$/i, "");
+    history.replaceState(null, "", `${cleanPath}${window.location.search}${window.location.hash}`);
+  }
+
   // 1. 主题切换（持久化至 localStorage）
   const htmlEl = document.documentElement;
   const savedTheme = localStorage.getItem("angle-theme");
@@ -133,8 +140,14 @@
 
     updateTabIndicator();
 
-    if (updateHash && window.location.hash !== `#${tabName}`) {
-      history.replaceState(null, "", `#${tabName}`);
+    if (updateHash) {
+      const basePath = isHttp
+        ? window.location.pathname.replace(/index\.html$/i, "")
+        : window.location.pathname;
+      const targetUrl = tabName === "home" ? basePath : `${basePath}#${tabName}`;
+      if (`${window.location.pathname}${window.location.hash}` !== targetUrl) {
+        history.replaceState(null, "", targetUrl);
+      }
     }
     if (scrollTop) {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -675,8 +688,8 @@
   const COMMANDS = [
     ...(isPostPage
       ? [
-          { title: "返回首页 · 45°躺平", hint: "导航", keywords: "home index 首页 返回", run: () => { location.href = "./index.html#home"; } },
-          { title: "返回随笔列表", hint: "导航", keywords: "notes essays 随笔 列表", run: () => { location.href = "./index.html#notes"; } }
+          { title: "返回首页 · 45°躺平", hint: "导航", keywords: "home index 首页 返回", run: () => { location.href = "./"; } },
+          { title: "返回随笔列表", hint: "导航", keywords: "notes essays 随笔 列表", run: () => { location.href = "./#notes"; } }
         ]
       : [
           { title: "切换到：首页", hint: "主舞台", keywords: "home 首页 主页", run: () => switchTab("home") },

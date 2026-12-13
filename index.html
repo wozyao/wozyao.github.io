@@ -120,7 +120,8 @@
             <div class="axis-line axis-x" aria-hidden="true"></div>
             <div class="axis-line axis-y" aria-hidden="true"></div>
 
-            <!-- 动态角度激光扇区与抛物线弹道 SVG -->
+            <!-- 动态实时弹道光子粒子画布 + SVG 辅助线 -->
+            <canvas class="home-ballistic-canvas" id="homeBallisticCanvas" aria-hidden="true"></canvas>
             <svg class="vector-hud-svg" viewBox="0 0 320 220" aria-hidden="true">
               <path id="trajectoryCurve" class="hud-trajectory" d="M 44 176 Q 160 40 276 176" fill="none" />
               <line id="vectorLaserLine" class="hud-laser" x1="160" y1="108" x2="218" y2="50" />
@@ -234,7 +235,7 @@
         <p class="section-sub">偏爱纯本地、轻盈、无广告的移动端实用小工具。<br />每次打磨一件作品，解决一个真实痛点。</p>
       </div>
 
-      <div class="works-layout">
+      <div class="works-layout works-layout-3col">
         <!-- 左侧：作品目录 -->
         <aside class="bento-card works-directory">
           <div class="card-spotlight" aria-hidden="true"></div>
@@ -262,6 +263,30 @@
 
           <p class="directory-note">少一点打扰，多一点顺手。<br />让工具回归服务于人的本意。</p>
         </aside>
+
+        <!-- 中栏：常驻 3D 全息模型互动展台 -->
+        <section class="bento-card holo-stage-card" aria-label="作品 3D 全息投影展台">
+          <div class="card-spotlight" aria-hidden="true"></div>
+          <div class="mini-stage-top">
+            <span class="stage-tag">
+              <span class="pulse-dot"></span>
+              <span id="holoStageTitle">OBJECT 01 · RENEWLY 3D</span>
+            </span>
+            <code class="stage-code">HOLOGRAM</code>
+          </div>
+
+          <div class="holo-canvas-wrap">
+            <canvas class="stage-canvas" id="worksHoloCanvas" aria-label="可拖动旋转的三维全息作品模型"></canvas>
+          </div>
+
+          <div class="mini-stage-bottom">
+            <span class="mini-stage-hint">↔ 拖动 360° 旋转全息模型</span>
+            <div class="stage-actions">
+              <button class="stage-reset-btn" id="holoPauseBtn" type="button" aria-pressed="false">Ⅱ 暂停</button>
+              <button class="stage-reset-btn" id="holoResetBtn" type="button">重置 ↺</button>
+            </div>
+          </div>
+        </section>
 
         <!-- 右侧：作品详情展示区 -->
         <div class="works-stage">
@@ -358,6 +383,30 @@
         </div>
       </div>
 
+      <!-- 随笔页常驻动画：脑电波神经元知识拓扑星图 -->
+      <section class="bento-card neural-stage-card" aria-label="神经元知识拓扑星图">
+        <div class="card-spotlight" aria-hidden="true"></div>
+        <div class="mini-stage-top">
+          <span class="stage-tag">
+            <span class="pulse-dot"></span>
+            <span id="neuralStageStatus">NEURAL SYNAPSE · 脑细胞突触实时放电中</span>
+          </span>
+          <div class="stage-actions">
+            <button class="stage-reset-btn" id="neuralPulseBtn" type="button">注入灵感脉冲 ⚡</button>
+            <button class="stage-reset-btn" id="neuralPauseBtn" type="button" aria-pressed="false">Ⅱ 暂停</button>
+          </div>
+        </div>
+
+        <div class="neural-canvas-wrap">
+          <canvas class="stage-canvas" id="notesNeuralCanvas" aria-label="可交互的神经元思维知识星图"></canvas>
+        </div>
+
+        <div class="mini-stage-bottom">
+          <span class="mini-stage-hint">✦ 移动鼠标产生引力连接 · 点击上方分类标签定向激活对应脑区</span>
+          <code class="stage-code" id="neuralPacketReadout">SYNAPSE: ONLINE</code>
+        </div>
+      </section>
+
       <article class="bento-card notes-card" id="notes">
         <div class="card-spotlight" aria-hidden="true"></div>
         <div class="notes-header">
@@ -379,6 +428,51 @@
           <h2 class="section-title">关于 <span class="gradient-text">45°躺平。</span></h2>
         </div>
         <p class="section-sub">努力但不内卷，躺平但不颓废。<br />0° 太废，90° 太卷，45° 刚好能仰望星空也能敲代码。</p>
+      </div>
+
+      <!-- 关于页常驻动画：3D 极客脑洞星球 + 坐标解码面板 -->
+      <div class="bento-grid" style="margin-bottom: 16px;">
+        <section class="bento-card span-7 planet-stage-card" aria-label="3D 极客脑洞星球">
+          <div class="card-spotlight" aria-hidden="true"></div>
+          <div class="mini-stage-top">
+            <span class="stage-tag">
+              <span class="pulse-dot"></span>
+              <span id="planetBeaconTag">PLANET 45° · 武汉主基地</span>
+            </span>
+            <div class="stage-actions">
+              <button class="stage-reset-btn" id="planetPauseBtn" type="button" aria-pressed="false">Ⅱ 暂停</button>
+              <button class="stage-reset-btn" id="planetResetBtn" type="button">重置 ↺</button>
+            </div>
+          </div>
+
+          <div class="planet-canvas-wrap">
+            <canvas class="stage-canvas" id="aboutPlanetCanvas" aria-label="可 360 度拖动旋转的三维极客星球"></canvas>
+          </div>
+
+          <div class="planet-beacons" id="planetBeaconTabs" role="tablist" aria-label="星球地标探索">
+            <button class="beacon-pill active" type="button" data-beacon="0">📍 武汉基地</button>
+            <button class="beacon-pill" type="button" data-beacon="1">🍎 iOS 原生</button>
+            <button class="beacon-pill" type="button" data-beacon="2">🪐 HarmonyOS</button>
+            <button class="beacon-pill" type="button" data-beacon="3">🦋 Flutter</button>
+            <button class="beacon-pill" type="button" data-beacon="4">📐 45° 定律</button>
+            <button class="beacon-pill" type="button" data-beacon="5">🍜 碳水引擎</button>
+          </div>
+        </section>
+
+        <aside class="bento-card span-5 beacon-inspector-card" aria-live="polite">
+          <div class="card-spotlight" aria-hidden="true"></div>
+          <div class="card-kicker" id="beaconKicker">COORDINATE · 30.59°N, 114.30°E</div>
+          <h3 class="card-title" id="beaconTitle">中国 · 武汉主基地</h3>
+          <p class="about-bio" id="beaconDesc" style="margin-top: 8px;">
+            热干面与冰美式双燃料驱动型碳基程序员。夏天吹东湖的风构思新工具，冬天窝在工位敲纯本地无广告的小产品。
+          </p>
+          <div class="quote-box" id="beaconCode">
+            runtime.locate() // =&gt; "Wuhan · 努力但不内卷"
+          </div>
+          <p class="mini-stage-hint" style="margin: 14px 0 0;">
+            ↔ 拖动左侧 3D 星球旋转视角，或点击星球上的发光信标解码隐藏属性。
+          </p>
+        </aside>
       </div>
 
       <div class="bento-grid">
@@ -506,5 +600,6 @@
 
   <script src="./posts.js"></script>
   <script src="./app.js"></script>
+  <script src="./stages.js"></script>
 </body>
 </html>

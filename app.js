@@ -182,6 +182,7 @@
     if (scrollTop) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+    window.dispatchEvent(new CustomEvent("site:tab-change", { detail: { tab: tabName } }));
   }
 
   if (navTabButtons.length > 0 && viewPanels.length > 0) {
@@ -290,6 +291,7 @@
 
     const isOverclock = val >= 78;
     homePlaygroundCard?.classList.toggle("overclock", isOverclock);
+    window.dispatchEvent(new CustomEvent("site:angle-change", { detail: { angle: val } }));
 
     if (val <= 15) {
       if (angleStatusLabel) angleStatusLabel.textContent = "深度休眠 · 省电待机中";
@@ -347,6 +349,7 @@
         panel.hidden = !match;
         panel.classList.toggle("active", match);
       });
+      window.dispatchEvent(new CustomEvent("site:work-change", { detail: { work: target } }));
     });
   });
 
@@ -412,6 +415,7 @@
           el.classList.toggle("active", el === btn);
         });
         renderNotesList();
+        window.dispatchEvent(new CustomEvent("site:tag-change", { detail: { tag: activeTag } }));
       });
       notesFiltersEl.appendChild(btn);
     });

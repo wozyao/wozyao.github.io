@@ -17,9 +17,9 @@
 
   function setupHiDPICanvas(canvas) {
     if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(rect.width));
-    const h = Math.max(1, Math.floor(rect.height));
+    const host = canvas.parentElement || canvas;
+    const w = Math.max(1, Math.floor(host.clientWidth));
+    const h = Math.max(1, Math.floor(host.clientHeight));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
       canvas.width = w * dpr;

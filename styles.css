@@ -959,7 +959,7 @@ html[data-theme="light"] .stage-terminal {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
 }
 
 @media (min-width: 960px) {
@@ -1015,8 +1015,7 @@ html[data-theme="light"] .planet-canvas-wrap {
 }
 
 .holo-canvas-wrap {
-  flex: 1;
-  min-height: 286px;
+  height: 316px;
   cursor: grab;
   touch-action: none;
 }
@@ -1038,6 +1037,8 @@ html[data-theme="light"] .planet-canvas-wrap {
 }
 
 .stage-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;

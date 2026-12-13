@@ -41,52 +41,75 @@
     setInterval(updateClock, 1000);
   }
 
-  // 3. 终端打字机效果（仅首页存在）
+  // 3. 终端打字机效果（仅首页存在，支持被「系统自检」临时接管）
   const typeTarget = document.getElementById("typewriterText");
+  let isDiagnosing = false;
   if (typeTarget) {
     const typeLines = [
-      "whoami  # Mobile Developer · iOS / Flutter / HarmonyOS",
-      "cat mindset.txt  # 努力但不内卷 · 躺平但不颓废",
-      "open Renewly.app  # Pure Local Bill Manager",
-      "echo 'Just be yourself · 45°'"
+      "whoami  # 移动开发者 · 擅长把偶发 Bug 解释成底层特性",
+      "physics --angle 45  # sin(90°)=1.00，躺与卷的物理学最优解",
+      "git blame life.swift  # 破案了，每一行全是我自己写的",
+      "sudo rm -rf /anxiety/*  # 焦虑已清空，当前发际线海拔稳定",
+      "xcodebuild -scheme 今日状态  # 0 Errors, 1 Warning: 少熬夜"
     ];
     let lineIdx = 0;
     let charIdx = 0;
     let deleting = false;
 
     const tickTypewriter = () => {
+      if (isDiagnosing) {
+        setTimeout(tickTypewriter, 400);
+        return;
+      }
       const current = typeLines[lineIdx];
       if (!deleting) {
         charIdx++;
         typeTarget.textContent = current.slice(0, charIdx);
         if (charIdx === current.length) {
           deleting = true;
-          setTimeout(tickTypewriter, 2000);
+          setTimeout(tickTypewriter, 2200);
           return;
         }
-        setTimeout(tickTypewriter, 52);
+        setTimeout(tickTypewriter, 48);
       } else {
         charIdx--;
         typeTarget.textContent = current.slice(0, charIdx);
         if (charIdx === 0) {
           deleting = false;
           lineIdx = (lineIdx + 1) % typeLines.length;
-          setTimeout(tickTypewriter, 320);
+          setTimeout(tickTypewriter, 300);
           return;
         }
-        setTimeout(tickTypewriter, 26);
+        setTimeout(tickTypewriter, 24);
       }
     };
     tickTypewriter();
   }
 
-  // 4. 卡片鼠标跟随微光（Spotlight）
+  // 4. 卡片鼠标跟随微光（Spotlight）+ 首页主舞台 3D 陀螺仪微倾视差
+  const prefersReducedMotionGlobal = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   document.querySelectorAll(".bento-card").forEach((card) => {
     card.addEventListener("pointermove", (e) => {
       const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty("--mx", `${x}px`);
+      card.style.setProperty("--my", `${y}px`);
+
+      if (card.id === "homePlaygroundCard" && !prefersReducedMotionGlobal) {
+        const nx = (x / rect.width) - 0.5;
+        const ny = (y / rect.height) - 0.5;
+        card.style.setProperty("--rx", `${(-ny * 5).toFixed(2)}deg`);
+        card.style.setProperty("--ry", `${(nx * 6).toFixed(2)}deg`);
+      }
     });
+
+    if (card.id === "homePlaygroundCard") {
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--rx", "0deg");
+        card.style.setProperty("--ry", "0deg");
+      });
+    }
   });
 
   // 5. 复制邮箱 & 45° 头像彩蛋
@@ -185,30 +208,107 @@
     });
   }
 
-  // 7. 首页 45° 互动坐标台
+  // 7. 首页 45° 极客物理引力与发际线遥测舞台
+  const homePlaygroundCard = document.getElementById("homePlaygroundCard");
   const angleSlider = document.getElementById("angleSlider");
   const angleReadout = document.getElementById("angleReadout");
   const angleStatusLabel = document.getElementById("angleStatusLabel");
   const stageAvatarBtn = document.getElementById("stageAvatarBtn");
   const resetAngleBtn = document.getElementById("resetAngleBtn");
+  const diagnoseBtn = document.getElementById("diagnoseBtn");
+  const physicsFormulaChip = document.getElementById("physicsFormulaChip");
+  const cpuLoadVal = document.getElementById("cpuLoadVal");
+  const rangeRatioVal = document.getElementById("rangeRatioVal");
+  const hairlineVal = document.getElementById("hairlineVal");
+  const httpMoodVal = document.getElementById("httpMoodVal");
+  const avatarBubble = document.getElementById("avatarBubble");
+  const stageCodeNote = document.getElementById("stageCodeNote");
+  const trajectoryCurve = document.getElementById("trajectoryCurve");
+  const vectorLaserLine = document.getElementById("vectorLaserLine");
+
+  function popBubble(text) {
+    if (!avatarBubble) return;
+    avatarBubble.textContent = text;
+    avatarBubble.classList.remove("pop");
+    void avatarBubble.offsetWidth;
+    avatarBubble.classList.add("pop");
+    setTimeout(() => avatarBubble.classList.remove("pop"), 260);
+  }
 
   function applyAngle(angle) {
     const val = Math.max(0, Math.min(90, Number(angle) || 0));
     if (angleSlider) angleSlider.value = String(val);
     if (angleReadout) angleReadout.textContent = `${val}°`;
 
-    // 45° 时微倾 -8deg，0° 时向后躺 -26deg，90° 时挺直 +12deg
+    // 45° 时微倾 -7deg，0° 时向后躺 -26deg，90° 时挺直 +12deg
     const tiltDeg = Math.round(((val - 45) / 45) * 19 - 7);
     if (stageAvatarBtn) {
       stageAvatarBtn.style.transform = `rotate(${tiltDeg}deg)`;
     }
 
-    if (angleStatusLabel) {
-      if (val <= 20) angleStatusLabel.textContent = "躺平模式 · 电量恢复中";
-      else if (val <= 35) angleStatusLabel.textContent = "微躺模式 · 保持松弛";
-      else if (val <= 55) angleStatusLabel.textContent = "45° 最佳姿态在线";
-      else if (val <= 75) angleStatusLabel.textContent = "专注模式 · 稳定输出";
-      else angleStatusLabel.textContent = "高能预警 · 别太内卷";
+    // 斜抛运动物理学：射程比 R = sin(2θ)，45° 时取得理论最大值 1.00
+    const rad = (val * Math.PI) / 180;
+    const rangeRatio = Math.max(0, Math.sin(2 * rad));
+    const rangePct = Math.round(rangeRatio * 100);
+    const cpuPct = val >= 88 ? 99.9 : Math.max(2, Math.round(val * 1.08));
+    const hairPct = val <= 45
+      ? 100 - Math.round(val * 0.04)
+      : Math.max(9, Math.round(98 - (val - 45) * 1.95));
+
+    if (physicsFormulaChip) {
+      physicsFormulaChip.textContent = `sin(2θ) = ${rangeRatio.toFixed(2)}${val === 45 ? " · MAX" : ""}`;
+    }
+    if (cpuLoadVal) cpuLoadVal.textContent = `${cpuPct}%`;
+    if (rangeRatioVal) rangeRatioVal.textContent = `${rangePct}%`;
+    if (hairlineVal) hairlineVal.textContent = `${hairPct}%`;
+
+    // 实时重绘 SVG 激光指向线与抛物线弹道
+    if (vectorLaserLine) {
+      const len = 68;
+      const lx = (160 + len * Math.cos(rad)).toFixed(1);
+      const ly = (106 - len * Math.sin(rad)).toFixed(1);
+      vectorLaserLine.setAttribute("x2", lx);
+      vectorLaserLine.setAttribute("y2", ly);
+    }
+    if (trajectoryCurve) {
+      const startX = 40;
+      const baseY = 184;
+      const span = 14 + rangeRatio * 226;
+      const endX = (startX + span).toFixed(1);
+      const peakHeight = Math.sin(rad) * Math.sin(rad) * 156;
+      const ctrlX = (startX + span * 0.5).toFixed(1);
+      const ctrlY = (baseY - peakHeight).toFixed(1);
+      trajectoryCurve.setAttribute("d", `M ${startX} ${baseY} Q ${ctrlX} ${ctrlY} ${endX} ${baseY}`);
+    }
+
+    const isOverclock = val >= 78;
+    homePlaygroundCard?.classList.toggle("overclock", isOverclock);
+
+    if (val <= 15) {
+      if (angleStatusLabel) angleStatusLabel.textContent = "深度休眠 · 省电待机中";
+      if (httpMoodVal) httpMoodVal.textContent = "418 Teapot";
+      if (stageCodeNote) stageCodeNote.textContent = "Thread.sleep(Infinity); // 勿扰";
+      if (avatarBubble) avatarBubble.textContent = "0° 贴地滑行：静摩擦力太大，除了长肉射程为 0";
+    } else if (val <= 36) {
+      if (angleStatusLabel) angleStatusLabel.textContent = "微躺巡航 · 低功耗运行";
+      if (httpMoodVal) httpMoodVal.textContent = "206 Chill";
+      if (stageCodeNote) stageCodeNote.textContent = "Task(priority: .low) { 摸鱼充电() }";
+      if (avatarBubble) avatarBubble.textContent = "低主频省电模式：脑细胞温和散热，适合看书听歌";
+    } else if (val <= 54) {
+      if (angleStatusLabel) angleStatusLabel.textContent = "45° 理论最优射程在线";
+      if (httpMoodVal) httpMoodVal.textContent = "200 OPTIMAL";
+      if (stageCodeNote) stageCodeNote.textContent = "life.compile({ angle: 45, hair: 'safe' });";
+      if (avatarBubble) avatarBubble.textContent = "物理老师认证：45° 斜抛射程最远，发际线最稳";
+    } else if (val <= 77) {
+      if (angleStatusLabel) angleStatusLabel.textContent = "睿频加速 · 冰美式驱动";
+      if (httpMoodVal) httpMoodVal.textContent = "102 Busy";
+      if (stageCodeNote) stageCodeNote.textContent = "await coffee.refill(); // 持续输出中";
+      if (avatarBubble) avatarBubble.textContent = "仰角偏高：代码产出稳定，但咖啡因消耗速率翻倍";
+    } else {
+      if (angleStatusLabel) angleStatusLabel.textContent = "⚠️ 过载告警 · 散热风扇狂转";
+      if (httpMoodVal) httpMoodVal.textContent = "503 OVERLOAD";
+      if (stageCodeNote) stageCodeNote.textContent = 'fatalError("警告：发际线即将栈溢出！");';
+      if (avatarBubble) avatarBubble.textContent = "⚠️ 90° 垂直发射只会砸到自己脑门！快降频回 45°";
     }
   }
 
@@ -219,7 +319,8 @@
 
   resetAngleBtn?.addEventListener("click", () => {
     applyAngle(45);
-    showToast("已回到 45° 黄金姿态");
+    popBubble("已校准回 45° 黄金仰角，CPU 温度恢复正常");
+    showToast("↺ 已重置回 45° 物理学最优姿态");
   });
 
   // 8. 作品陈列室：左侧目录切换
@@ -657,27 +758,68 @@
     }, { passive: true });
   }
 
-  // 首页撒星尘与头像打招呼互动
-  const GREETINGS = [
-    "Hi！今天也保持 45° 的松弛感 ✨",
-    "努力但不内卷，躺平但不颓废 🐾",
-    "少一点 Bug，多一点灵感 ✦",
-    "Just be yourself · 45°躺平"
+  // 首页极客编译自检与理工男冷幽默互动
+  const GEEK_QUOTES = [
+    "别戳了，再戳就要抛出 NullPointerException 了 🐾",
+    "代码和人有一个能跑就行，目前我们俩都在 45° 正常运行",
+    "本站零广告、零追踪器，连 Bug 都是纯手工本地精酿的",
+    "正在假装重构架构… 其实在算今晚吃热干面还是小龙虾",
+    "物理学铁律：真空中 45° 斜抛射程最远；职场中也一样",
+    "只要我不写新代码，新代码里就绝对没有 Bug ✨"
   ];
   let greetIndex = 0;
 
   stageAvatarBtn?.addEventListener("click", () => {
     const rect = stageAvatarBtn.getBoundingClientRect();
-    triggerStardustBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 28);
-    showToast(GREETINGS[greetIndex % GREETINGS.length]);
+    triggerStardustBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 30);
+    const line = GEEK_QUOTES[greetIndex % GEEK_QUOTES.length];
+    popBubble(line);
+    showToast(line);
     greetIndex++;
   });
 
-  document.getElementById("celebrateBtn")?.addEventListener("click", () => {
-    triggerStardustBurst(window.innerWidth * 0.35, window.innerHeight * 0.42, 34);
-    triggerStardustBurst(window.innerWidth * 0.65, window.innerHeight * 0.38, 34);
-    showToast("✦ 愿你写代码顺手，生活也顺心");
-  });
+  const COMPILE_FORTUNES = [
+    "BUILD SUCCEEDED · 今日宜：一次编译通过、准点下班",
+    "0 Errors, 0 Warnings · 今日发际线防守固若金汤",
+    "Tests Passed (100%) · 今日灵感满格，适合写出漂亮代码",
+    "Memory Leak: 0 B · 烦恼已全部被 ARC 自动释放"
+  ];
+  let fortuneIdx = 0;
+
+  function runGeekDiagnostics() {
+    if (isDiagnosing) return;
+    isDiagnosing = true;
+    applyAngle(45);
+
+    const steps = [
+      { cmd: "diagnose --scan-rat-race  # 检测内卷浓度... 0.00% PASS", bubble: "正在扫描体内内卷残留与隐式耦合..." },
+      { cmd: "calibrate --neck --hairline  # 颈椎与发际线校准 45.0° OK", bubble: "陀螺仪校准完毕：颈椎曲度与发际线均处于安全水位" },
+      { cmd: "ld --link humor.dylib espresso.a  # 幽默感动态库链接成功", bubble: "成功注入冷幽默模块与冰美式驱动..." }
+    ];
+
+    steps.forEach((step, i) => {
+      setTimeout(() => {
+        if (typeTarget) typeTarget.textContent = step.cmd;
+        popBubble(step.bubble);
+      }, i * 520);
+    });
+
+    setTimeout(() => {
+      const verdict = COMPILE_FORTUNES[fortuneIdx % COMPILE_FORTUNES.length];
+      fortuneIdx++;
+      if (typeTarget) typeTarget.textContent = `echo "${verdict}"`;
+      popBubble(verdict);
+      triggerStardustBurst(window.innerWidth * 0.35, window.innerHeight * 0.42, 36);
+      triggerStardustBurst(window.innerWidth * 0.65, window.innerHeight * 0.38, 36);
+      showToast(`⚡ ${verdict}`);
+      setTimeout(() => {
+        isDiagnosing = false;
+      }, 2400);
+    }, steps.length * 520 + 80);
+  }
+
+  document.getElementById("celebrateBtn")?.addEventListener("click", runGeekDiagnostics);
+  diagnoseBtn?.addEventListener("click", runGeekDiagnostics);
 
   // 13. ⌘K 快捷命令面板（首页与文章页通用）
   const cmdBackdrop = document.getElementById("cmdBackdrop");

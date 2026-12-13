@@ -85,32 +85,61 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
             <button class="btn btn-ghost" id="celebrateBtn" type="button">
-              撒点星尘 ✦
+              编译今日状态 ⚡
             </button>
           </div>
 
           <p class="keyboard-hint">
-            <kbd>SPACE</kbd> 触发星尘惊喜 · <kbd>⌘K</kbd> 快捷跳转全站
+            <kbd>SPACE</kbd> 发射星尘脉冲 · <kbd>⌘K</kbd> 召唤极客终端
           </p>
         </div>
 
-        <!-- 右侧：45° 极客互动舞台 -->
-        <article class="bento-card home-playground" aria-label="45° 互动坐标台">
+        <!-- 右侧：45° 极客物理引力与遥测舞台 -->
+        <article class="bento-card home-playground" id="homePlaygroundCard" aria-label="45° 极客物理遥测台">
           <div class="card-spotlight" aria-hidden="true"></div>
+          <div class="hud-scanline" aria-hidden="true"></div>
 
           <div class="stage-top">
-            <span class="stage-tag">
-              <span class="pulse-dot"></span>
-              <span id="angleStatusLabel">45° 最佳姿态在线</span>
+            <span class="stage-tag" id="stageStatusPill">
+              <span class="pulse-dot" id="stagePulseDot"></span>
+              <span id="angleStatusLabel">45° 理论最优射程在线</span>
             </span>
-            <code class="stage-code">&lt; / &gt;</code>
+            <code class="stage-code" id="physicsFormulaChip">sin(2θ) = 1.00 · MAX</code>
           </div>
 
-          <div class="tilt-arena" id="tiltArena" title="拖动滑块或点击头像切换姿态">
-            <div class="orbit-ring orbit-ring-1" aria-hidden="true"></div>
-            <div class="orbit-ring orbit-ring-2" aria-hidden="true"></div>
+          <div class="tilt-arena" id="tiltArena" title="拖动角度滑块测试斜抛物理学与发际线负载">
+            <!-- 硬核雷达扫描扇面与双轨星环 -->
+            <div class="radar-sweep" aria-hidden="true"></div>
+            <div class="orbit-ring orbit-ring-2" aria-hidden="true">
+              <span class="orbit-node node-arkts">ArkTS</span>
+            </div>
+            <div class="orbit-ring orbit-ring-1" aria-hidden="true">
+              <span class="orbit-node node-swift">Swift</span>
+              <span class="orbit-node node-flutter">Flutter</span>
+            </div>
             <div class="axis-line axis-x" aria-hidden="true"></div>
             <div class="axis-line axis-y" aria-hidden="true"></div>
+
+            <!-- 动态角度激光扇区与抛物线弹道 SVG -->
+            <svg class="vector-hud-svg" viewBox="0 0 320 220" aria-hidden="true">
+              <path id="trajectoryCurve" class="hud-trajectory" d="M 44 176 Q 160 40 276 176" fill="none" />
+              <line id="vectorLaserLine" class="hud-laser" x1="160" y1="108" x2="218" y2="50" />
+            </svg>
+
+            <!-- 左上 & 右上硬核理工遥测读数 -->
+            <div class="hud-telemetry hud-tl" aria-hidden="true">
+              <span>脑细胞负载 <b id="cpuLoadVal">45%</b></span>
+              <span>斜抛射程率 <b id="rangeRatioVal">100%</b></span>
+            </div>
+            <div class="hud-telemetry hud-tr" aria-hidden="true">
+              <span>发际线安全度 <b id="hairlineVal">98%</b></span>
+              <span id="httpMoodVal">200 OK</span>
+            </div>
+
+            <!-- 理工男冷幽默气泡 -->
+            <div class="geek-bubble" id="avatarBubble" role="status" aria-live="polite">
+              物理老师认证：45° 斜抛射程最远
+            </div>
 
             <button class="stage-avatar-pod" id="stageAvatarBtn" type="button" aria-label="点击与 45°躺平 打招呼">
               <img class="stage-avatar" src="./assets/avatar.jpg" alt="45°躺平 头像" width="112" height="112" />
@@ -124,7 +153,7 @@
             </div>
           </div>
 
-          <div class="stage-terminal">
+          <div class="stage-terminal" id="stageTerminal">
             <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <code class="term-line">
               <span class="term-prompt">$</span>
@@ -133,8 +162,11 @@
           </div>
 
           <div class="stage-bottom">
-            <span class="stage-note"><code>life.run('45°');</code></span>
-            <button class="stage-reset-btn" id="resetAngleBtn" type="button">重置 45° ↺</button>
+            <span class="stage-note"><code id="stageCodeNote">life.compile({ angle: 45, hair: 'safe' });</code></span>
+            <div class="stage-actions">
+              <button class="stage-reset-btn" id="diagnoseBtn" type="button">系统自检 ⚡</button>
+              <button class="stage-reset-btn" id="resetAngleBtn" type="button">重置 45° ↺</button>
+            </div>
           </div>
         </article>
       </div>

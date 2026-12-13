@@ -666,8 +666,26 @@ html[data-theme="light"] .geek-bubble {
 }
 
 .geek-bubble.pop {
-  transform: scale(1.06);
+  transform: scale(1.05);
   border-color: #facc15;
+}
+
+.home-playground.diagnosing {
+  border-color: rgba(45, 212, 191, 0.62);
+  box-shadow: 0 20px 52px rgba(20, 184, 166, 0.22);
+}
+
+.geek-bubble.verdict {
+  border-color: rgba(250, 204, 21, 0.82);
+  background: rgba(20, 184, 166, 0.20);
+  color: #fef08a;
+  font-weight: 600;
+}
+
+html[data-theme="light"] .geek-bubble.verdict {
+  background: rgba(13, 148, 136, 0.14);
+  color: #0f766e;
+  border-color: rgba(13, 148, 136, 0.55);
 }
 
 .axis-line {

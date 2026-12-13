@@ -44,6 +44,7 @@
   // 3. 终端打字机效果（仅首页存在，支持被「系统自检」临时接管）
   const typeTarget = document.getElementById("typewriterText");
   let isDiagnosing = false;
+  let resetTypewriterCycle = () => {};
   if (typeTarget) {
     const typeLines = [
       "whoami  # 移动开发者 · 擅长把偶发 Bug 解释成底层特性",
@@ -55,6 +56,12 @@
     let lineIdx = 0;
     let charIdx = 0;
     let deleting = false;
+
+    resetTypewriterCycle = () => {
+      charIdx = 0;
+      deleting = false;
+      lineIdx = (lineIdx + 1) % typeLines.length;
+    };
 
     const tickTypewriter = () => {
       if (isDiagnosing) {
@@ -530,15 +537,15 @@
     });
   }
 
-  // 11. Toast 提示
+  // 11. Toast 提示（支持按文案长度自定义停留时长）
   const toastEl = document.getElementById("toast");
   let toastTimer = null;
-  function showToast(msg) {
+  function showToast(msg, duration = 3400) {
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), duration);
   }
 
   // 12. 鼠标移动 / 拖拽星尘粒子效果 + 庆祝彩蛋（空闲时自动休眠 0 CPU 占用）
@@ -773,8 +780,9 @@
     const rect = stageAvatarBtn.getBoundingClientRect();
     triggerStardustBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 30);
     const line = GEEK_QUOTES[greetIndex % GEEK_QUOTES.length];
+    avatarBubble?.classList.remove("verdict");
     popBubble(line);
-    showToast(line);
+    showToast(line, 4500);
     greetIndex++;
   });
 
@@ -785,40 +793,75 @@
     "Memory Leak: 0 B · 烦恼已全部被 ARC 自动释放"
   ];
   let fortuneIdx = 0;
+  const celebrateBtn = document.getElementById("celebrateBtn");
+
+  function setDiagButtonsText(label) {
+    if (diagnoseBtn) diagnoseBtn.textContent = label;
+    if (celebrateBtn) celebrateBtn.textContent = label === "系统自检 ⚡" ? "编译今日状态 ⚡" : label;
+  }
 
   function runGeekDiagnostics() {
     if (isDiagnosing) return;
     isDiagnosing = true;
-    applyAngle(45);
+    homePlaygroundCard?.classList.add("diagnosing");
+    avatarBubble?.classList.remove("verdict");
 
+    // 像仪表盘开机自检一样：低频扫表 -> 高频扫表 -> 锁定 45° 黄金角，每步停留 1.8 秒从容阅读
+    const STEP_MS = 1800;
     const steps = [
-      { cmd: "diagnose --scan-rat-race  # 检测内卷浓度... 0.00% PASS", bubble: "正在扫描体内内卷残留与隐式耦合..." },
-      { cmd: "calibrate --neck --hairline  # 颈椎与发际线校准 45.0° OK", bubble: "陀螺仪校准完毕：颈椎曲度与发际线均处于安全水位" },
-      { cmd: "ld --link humor.dylib espresso.a  # 幽默感动态库链接成功", bubble: "成功注入冷幽默模块与冰美式驱动..." }
+      {
+        angle: 20,
+        btn: "自检中 1/3…",
+        cmd: "[1/3] diagnose --rat-race  # 扫描体内内卷浓度... 0.00% PASS",
+        bubble: "🔍 [1/3] 正在扫描体内内卷残留与隐式耦合... 0.00% 安全"
+      },
+      {
+        angle: 68,
+        btn: "自检中 2/3…",
+        cmd: "[2/3] stress-test --neck --hair  # 颈椎与发际线抗压测试... OK",
+        bubble: "📡 [2/3] 陀螺仪扫表校准：颈椎曲度与发际线防线均在安全水位"
+      },
+      {
+        angle: 45,
+        btn: "自检中 3/3…",
+        cmd: "[3/3] ld --link humor.dylib coffee.a  # 锁定 45° 并注入冷幽默模块",
+        bubble: "⚙️ [3/3] 已锁定 45° 最优射程，成功链接幽默感与冰美式动态库"
+      }
     ];
 
     steps.forEach((step, i) => {
       setTimeout(() => {
+        applyAngle(step.angle);
+        setDiagButtonsText(step.btn);
         if (typeTarget) typeTarget.textContent = step.cmd;
         popBubble(step.bubble);
-      }, i * 520);
+        showToast(step.bubble, STEP_MS - 120);
+      }, i * STEP_MS);
     });
 
     setTimeout(() => {
       const verdict = COMPILE_FORTUNES[fortuneIdx % COMPILE_FORTUNES.length];
       fortuneIdx++;
+      setDiagButtonsText("编译通过 ✓");
       if (typeTarget) typeTarget.textContent = `echo "${verdict}"`;
-      popBubble(verdict);
-      triggerStardustBurst(window.innerWidth * 0.35, window.innerHeight * 0.42, 36);
-      triggerStardustBurst(window.innerWidth * 0.65, window.innerHeight * 0.38, 36);
-      showToast(`⚡ ${verdict}`);
+      avatarBubble?.classList.add("verdict");
+      popBubble(`⚡ ${verdict}`);
+      triggerStardustBurst(window.innerWidth * 0.35, window.innerHeight * 0.42, 38);
+      triggerStardustBurst(window.innerWidth * 0.65, window.innerHeight * 0.38, 38);
+      showToast(`⚡ ${verdict}`, 5600);
+
+      // 结果稳稳停留 6.5 秒后再恢复后台终端打字机
       setTimeout(() => {
+        homePlaygroundCard?.classList.remove("diagnosing");
+        avatarBubble?.classList.remove("verdict");
+        setDiagButtonsText("系统自检 ⚡");
+        resetTypewriterCycle();
         isDiagnosing = false;
-      }, 2400);
-    }, steps.length * 520 + 80);
+      }, 6500);
+    }, steps.length * STEP_MS + 100);
   }
 
-  document.getElementById("celebrateBtn")?.addEventListener("click", runGeekDiagnostics);
+  celebrateBtn?.addEventListener("click", runGeekDiagnostics);
   diagnoseBtn?.addEventListener("click", runGeekDiagnostics);
 
   // 13. ⌘K 快捷命令面板（首页与文章页通用）

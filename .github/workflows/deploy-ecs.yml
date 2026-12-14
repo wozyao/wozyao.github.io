@@ -1,0 +1,53 @@
+name: Deploy Static Site to Aliyun ECS
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ecs
+  cancel-in-progress: true
+
+jobs:
+  deploy-ecs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync files to Aliyun ECS via rsync over SSH
+        env:
+          ECS_HOST: ${{ secrets.ECS_HOST }}
+          ECS_USER: ${{ secrets.ECS_USER }}
+          ECS_PORT: ${{ secrets.ECS_PORT }}
+          ECS_SSH_KEY: ${{ secrets.ECS_SSH_KEY }}
+          ECS_WEB_ROOT: ${{ secrets.ECS_WEB_ROOT }}
+        run: |
+          if [ -z "$ECS_HOST" ] || [ -z "$ECS_SSH_KEY" ]; then
+            echo "ECS_HOST or ECS_SSH_KEY secret is not configured yet. Skipping ECS deployment."
+            exit 0
+          fi
+
+          TARGET_USER="${ECS_USER:-root}"
+          TARGET_PORT="${ECS_PORT:-22}"
+          TARGET_DIR="${ECS_WEB_ROOT:-/var/www/site}"
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$ECS_SSH_KEY" > ~/.ssh/id_ecs
+          chmod 600 ~/.ssh/id_ecs
+
+          SSH_OPTS="-i ~/.ssh/id_ecs -p ${TARGET_PORT} -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15"
+
+          ssh $SSH_OPTS "${TARGET_USER}@${ECS_HOST}" "mkdir -p '${TARGET_DIR}'"
+
+          rsync -avz --delete \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude '.DS_Store' \
+            --exclude '.nojekyll' \
+            -e "ssh $SSH_OPTS" \
+            ./ "${TARGET_USER}@${ECS_HOST}:${TARGET_DIR}/"
+
+          echo "Deployed successfully to ${TARGET_USER}@${ECS_HOST}:${TARGET_DIR}"
